@@ -1,0 +1,1247 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FX Price & Lot Calculator — USD-First Forex Risk & Target Engine</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter & JetBrains Mono -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'monospace'],
+                    },
+                    colors: {
+                        canvas: '#0b0f19',
+                        surface: '#111827',
+                        elevated: '#1a2234',
+                        bordercol: '#1f2937',
+                        profit: '#10b981',
+                        risk: '#f43f5e',
+                        accent: '#3b82f6',
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            background-color: #0b0f19;
+            color: #f8fafc;
+            font-family: 'Inter', sans-serif;
+        }
+        .tabular-nums {
+            font-variant-numeric: tabular-nums;
+        }
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #0b0f19;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #334155;
+            border-radius: 9999px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #475569;
+        }
+        input[type="number"]::-webkit-inner-spin-button,
+        input[type="number"]::-webkit-outer-spin-button {
+            -webkit-appearance: none;
+            margin: 0;
+        }
+        input[type="number"] {
+            -moz-appearance: textfield;
+        }
+    </style>
+</head>
+<body class="min-h-screen bg-canvas text-slate-100 antialiased selection:bg-blue-500/30 selection:text-blue-200">
+
+    <!-- Toast Notification Container -->
+    <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+    <!-- Top Header -->
+    <header class="sticky top-0 z-30 border-b border-bordercol bg-canvas/90 backdrop-blur-md">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-3">
+            <div class="flex items-center gap-3">
+                <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-blue-500 to-emerald-500 flex items-center justify-center shadow-lg shadow-blue-500/20 shrink-0">
+                    <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 6v12m-3-2.818l.879.659c1.171.879 3.07.879 4.242 0 1.172-.879 1.172-2.303 0-3.182C13.536 12.219 12.768 12 12 12c-.725 0-1.45-.22-2.003-.659-1.106-.879-1.106-2.303 0-3.182s2.9-.879 4.006 0l.415.33M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                    </svg>
+                </div>
+                <div>
+                    <h1 class="text-base sm:text-lg font-bold tracking-tight text-white flex items-center gap-2">
+                        FX Price &amp; Lot <span class="text-blue-400">Calculator</span>
+                    </h1>
+                    <p class="text-[11px] text-slate-400 hidden sm:block">USD-First SL, TP &amp; Lot Size Engine &bull; 65+ Forex Pairs &amp; Metals</p>
+                </div>
+            </div>
+
+            <div class="flex items-center gap-2.5">
+                <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-mono font-semibold bg-blue-500/10 text-blue-400 border border-blue-500/25">
+                    USD ($)
+                </span>
+                <button id="btn-reset" type="button" class="px-3 py-1.5 rounded-lg text-xs font-medium text-slate-300 bg-elevated hover:bg-slate-700 border border-bordercol transition-colors cursor-pointer">
+                    Reset
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Container -->
+    <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-5 sm:py-7 space-y-6">
+
+        <!-- Prominent Segmented Mode Toggle -->
+        <div class="bg-surface border border-bordercol rounded-2xl p-1.5 grid grid-cols-1 sm:grid-cols-2 gap-1.5 shadow-lg shadow-black/20">
+            <button type="button" id="tab-mode-1" class="py-3 px-4 rounded-xl text-sm font-semibold transition-all flex items-center justify-center gap-2 bg-blue-600 text-white shadow-md shadow-blue-600/25 cursor-pointer">
+                <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3.75 13.5l10.5-11.25L12 10.5h8.25L9.75 21.75 12 13.5H3.75z" /></svg>
+                <span>$ Risk &amp; Lot &rarr; Exact SL / TP Prices</span>
+            </button>
+            <button type="button" id="tab-mode-2" class="py-3 px-4 rounded-xl text-sm font-semibold transition-all flex items-center justify-center gap-2 text-slate-400 hover:text-slate-200 hover:bg-elevated/60 cursor-pointer">
+                <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 13.125C3 12.504 3.504 12 4.125 12h2.25c.621 0 1.125.504 1.125 1.125v6.75C7.5 20.496 6.996 21 6.375 21h-2.25A1.125 1.125 0 013 19.875v-6.75zM9.75 8.625c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125v11.25c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 01-1.125-1.125V8.625zM16.5 4.125c0-.621.504-1.125 1.125-1.125h2.25C20.496 3 21 3.504 21 4.125v15.75c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 01-1.125-1.125V4.125z" /></svg>
+                <span>Chart Price &amp; $ Risk &rarr; Exact Lot Size</span>
+            </button>
+        </div>
+
+        <!-- Workspace Grid: Left Inputs (5 cols) | Right Results (7 cols) -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+            <!-- LEFT COLUMN: Inputs -->
+            <div class="lg:col-span-5 space-y-5">
+
+                <!-- 1. Pair & Direction Card -->
+                <section class="bg-surface border border-bordercol rounded-2xl p-5 shadow-xl shadow-black/20 space-y-4">
+                    <div class="flex items-center justify-between">
+                        <h2 class="text-xs font-semibold uppercase tracking-wider text-slate-400 flex items-center gap-2">
+                            <span class="w-2 h-2 rounded-full bg-blue-500"></span>
+                            1. Instrument &amp; Direction
+                        </h2>
+                        <span id="pair-meta-badge" class="text-[11px] font-mono px-2 py-0.5 rounded-md bg-elevated text-slate-400 border border-bordercol">Pip: 0.0001</span>
+                    </div>
+
+                    <!-- Searchable Forex Pair Dropdown -->
+                    <div class="relative" id="pair-dropdown-wrapper">
+                        <label class="block text-xs font-medium text-slate-400 mb-1.5">Forex Pair / Metal</label>
+                        <button type="button" id="pair-trigger-btn" class="w-full bg-elevated border border-slate-700/80 hover:border-blue-500/60 rounded-xl px-3.5 py-2.5 text-left flex items-center justify-between transition-all focus:outline-none focus:ring-2 focus:ring-blue-500/40 cursor-pointer">
+                            <div class="flex items-center gap-2.5">
+                                <span id="selected-pair-name" class="text-base font-bold text-white font-mono">EUR/USD</span>
+                                <span id="selected-pair-cat" class="text-[10px] font-semibold uppercase px-2 py-0.5 rounded-md bg-blue-500/15 text-blue-400 border border-blue-500/30">Major</span>
+                            </div>
+                            <svg class="w-4 h-4 text-slate-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19.5 8.25l-7.5 7.5-7.5-7.5" /></svg>
+                        </button>
+
+                        <!-- Dropdown Panel -->
+                        <div id="pair-dropdown-panel" class="hidden absolute z-40 mt-2 w-full bg-surface border border-slate-700 rounded-xl shadow-2xl shadow-black/60 overflow-hidden">
+                            <div class="p-2.5 border-b border-bordercol bg-canvas/60">
+                                <div class="relative">
+                                    <svg class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-5.197-5.197m0 0A7.5 7.5 0 105.196 5.196a7.5 7.5 0 0010.607 10.607z" /></svg>
+                                    <input type="text" id="pair-search-input" placeholder="Type EUR, JPY, XAU, MXN..." autocomplete="off" class="w-full bg-elevated border border-slate-700 rounded-lg pl-9 pr-3 py-2 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-blue-500">
+                                </div>
+                            </div>
+                            <ul id="pair-list-container" class="max-h-64 overflow-y-auto divide-y divide-bordercol/50">
+                                <!-- Populated via JS -->
+                            </ul>
+                        </div>
+                    </div>
+
+                    <!-- Subtle Cross-Pair Conversion Rate Box (Only shown when neither base nor quote is USD) -->
+                    <div id="cross-rate-wrapper" class="hidden bg-elevated/60 border border-slate-700/70 rounded-xl p-3">
+                        <div class="flex items-center justify-between gap-2">
+                            <div>
+                                <label for="cross-rate-input" id="cross-rate-label" class="block text-[11px] font-medium text-slate-300">Quote-to-USD Rate (1 USD = ? GBP)</label>
+                                <p class="text-[10px] text-slate-500">Pre-filled for instant USD math. Tweak if needed.</p>
+                            </div>
+                            <input type="number" id="cross-rate-input" step="any" class="w-24 bg-canvas border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs font-mono tabular-nums text-blue-300 text-right focus:outline-none focus:border-blue-500">
+                        </div>
+                    </div>
+
+                    <!-- Direction Toggle -->
+                    <div>
+                        <label class="block text-xs font-medium text-slate-400 mb-1.5">Trade Direction</label>
+                        <div class="grid grid-cols-2 gap-2.5">
+                            <button type="button" id="dir-buy" class="py-2.5 px-4 rounded-xl text-sm font-semibold flex items-center justify-center gap-2 transition-all bg-emerald-500/20 text-emerald-400 border border-emerald-500/50 shadow-sm cursor-pointer">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M2.25 18L9 11.25l4.306 4.307a11.95 11.95 0 015.814-5.519l2.74-1.22m0 0l-5.94-2.28m5.94 2.28l-2.28 5.941" /></svg>
+                                Buy (Long)
+                            </button>
+                            <button type="button" id="dir-sell" class="py-2.5 px-4 rounded-xl text-sm font-semibold flex items-center justify-center gap-2 transition-all bg-elevated text-slate-400 border border-slate-700/80 hover:text-slate-200 cursor-pointer">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M2.25 6L9 12.75l4.286-4.286a11.948 11.948 0 014.306 6.43l.776 2.898m0 0l3.182-5.511m-3.182 5.51l-5.511-3.181" /></svg>
+                                Sell (Short)
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Current / Entry Price -->
+                    <div>
+                        <label for="entry-price" class="block text-xs font-medium text-slate-400 mb-1.5">Current / Entry Price (from your chart)</label>
+                        <input type="number" id="entry-price" step="any" class="w-full bg-elevated border border-slate-700/80 rounded-xl px-3.5 py-2.5 text-base font-mono font-semibold tabular-nums text-white focus:outline-none focus:ring-2 focus:ring-blue-500/40 focus:border-blue-500 transition-all">
+                    </div>
+                </section>
+
+                <!-- 2A. MODE 1 INPUTS: $ Risk & Lot -> Exact SL / TP Prices -->
+                <section id="panel-mode-1" class="bg-surface border border-bordercol rounded-2xl p-5 shadow-xl shadow-black/20 space-y-5">
+                    <h2 class="text-xs font-semibold uppercase tracking-wider text-slate-400 flex items-center gap-2">
+                        <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+                        2. Lot Size &amp; USD Risk / Profit
+                    </h2>
+
+                    <!-- Lot Size -->
+                    <div class="space-y-2">
+                        <div class="flex items-center justify-between">
+                            <label for="m1-lot-size" class="text-xs font-medium text-slate-300">Lot Size</label>
+                            <span id="m1-units-hint" class="text-[11px] font-mono text-slate-500">1,000 units</span>
+                        </div>
+                        <input type="number" id="m1-lot-size" value="0.05" min="0.01" step="0.01" class="w-full bg-elevated border border-slate-700/80 rounded-xl px-3.5 py-2.5 text-base font-mono font-semibold tabular-nums text-white focus:outline-none focus:ring-2 focus:ring-blue-500/40 focus:border-blue-500 transition-all">
+                        <div class="flex flex-wrap gap-1.5">
+                            <button type="button" data-lot="0.01" class="lot-pill px-2.5 py-1 rounded-lg text-xs font-mono bg-elevated hover:bg-slate-700 text-slate-300 border border-slate-700/80 transition-colors cursor-pointer">0.01</button>
+                            <button type="button" data-lot="0.02" class="lot-pill px-2.5 py-1 rounded-lg text-xs font-mono bg-elevated hover:bg-slate-700 text-slate-300 border border-slate-700/80 transition-colors cursor-pointer">0.02</button>
+                            <button type="button" data-lot="0.05" class="lot-pill px-2.5 py-1 rounded-lg text-xs font-mono bg-blue-500/20 text-blue-300 border border-blue-500/50 transition-colors cursor-pointer">0.05</button>
+                            <button type="button" data-lot="0.10" class="lot-pill px-2.5 py-1 rounded-lg text-xs font-mono bg-elevated hover:bg-slate-700 text-slate-300 border border-slate-700/80 transition-colors cursor-pointer">0.10</button>
+                            <button type="button" data-lot="0.25" class="lot-pill px-2.5 py-1 rounded-lg text-xs font-mono bg-elevated hover:bg-slate-700 text-slate-300 border border-slate-700/80 transition-colors cursor-pointer">0.25</button>
+                            <button type="button" data-lot="0.50" class="lot-pill px-2.5 py-1 rounded-lg text-xs font-mono bg-elevated hover:bg-slate-700 text-slate-300 border border-slate-700/80 transition-colors cursor-pointer">0.50</button>
+                            <button type="button" data-lot="1.00" class="lot-pill px-2.5 py-1 rounded-lg text-xs font-mono bg-elevated hover:bg-slate-700 text-slate-300 border border-slate-700/80 transition-colors cursor-pointer">1.00</button>
+                        </div>
+                    </div>
+
+                    <!-- Max Loss ($) -->
+                    <div class="space-y-2">
+                        <label for="m1-max-loss" class="block text-xs font-medium text-rose-400">Max Loss You Want (USD)</label>
+                        <div class="relative">
+                            <span class="absolute left-3.5 top-1/2 -translate-y-1/2 text-rose-400 font-mono font-bold">$</span>
+                            <input type="number" id="m1-max-loss" value="10" min="0.1" step="any" class="w-full bg-elevated border border-rose-500/35 rounded-xl pl-8 pr-3.5 py-2.5 text-base font-mono font-semibold tabular-nums text-white focus:outline-none focus:ring-2 focus:ring-rose-500/40 focus:border-rose-500 transition-all">
+                        </div>
+                        <div class="flex flex-wrap gap-1.5">
+                            <button type="button" data-loss="5" class="loss-pill px-2.5 py-1 rounded-lg text-xs font-mono bg-elevated hover:bg-rose-500/20 text-slate-300 border border-slate-700/80 transition-colors cursor-pointer">$5</button>
+                            <button type="button" data-loss="10" class="loss-pill px-2.5 py-1 rounded-lg text-xs font-mono bg-rose-500/20 text-rose-300 border border-rose-500/50 transition-colors cursor-pointer">$10</button>
+                            <button type="button" data-loss="20" class="loss-pill px-2.5 py-1 rounded-lg text-xs font-mono bg-elevated hover:bg-rose-500/20 text-slate-300 border border-slate-700/80 transition-colors cursor-pointer">$20</button>
+                            <button type="button" data-loss="50" class="loss-pill px-2.5 py-1 rounded-lg text-xs font-mono bg-elevated hover:bg-rose-500/20 text-slate-300 border border-slate-700/80 transition-colors cursor-pointer">$50</button>
+                            <button type="button" data-loss="100" class="loss-pill px-2.5 py-1 rounded-lg text-xs font-mono bg-elevated hover:bg-rose-500/20 text-slate-300 border border-slate-700/80 transition-colors cursor-pointer">$100</button>
+                        </div>
+                    </div>
+
+                    <!-- Target Profit ($) -->
+                    <div class="space-y-2">
+                        <label for="m1-target-profit" class="block text-xs font-medium text-emerald-400">Target Profit You Want (USD)</label>
+                        <div class="relative">
+                            <span class="absolute left-3.5 top-1/2 -translate-y-1/2 text-emerald-400 font-mono font-bold">$</span>
+                            <input type="number" id="m1-target-profit" value="30" min="0" step="any" class="w-full bg-elevated border border-emerald-500/35 rounded-xl pl-8 pr-3.5 py-2.5 text-base font-mono font-semibold tabular-nums text-white focus:outline-none focus:ring-2 focus:ring-emerald-500/40 focus:border-emerald-500 transition-all">
+                        </div>
+                        <div class="flex flex-wrap gap-1.5">
+                            <button type="button" data-profit="15" class="profit-pill px-2.5 py-1 rounded-lg text-xs font-mono bg-elevated hover:bg-emerald-500/20 text-slate-300 border border-slate-700/80 transition-colors cursor-pointer">$15</button>
+                            <button type="button" data-profit="30" class="profit-pill px-2.5 py-1 rounded-lg text-xs font-mono bg-emerald-500/20 text-emerald-300 border border-emerald-500/50 transition-colors cursor-pointer">$30</button>
+                            <button type="button" data-profit="50" class="profit-pill px-2.5 py-1 rounded-lg text-xs font-mono bg-elevated hover:bg-emerald-500/20 text-slate-300 border border-slate-700/80 transition-colors cursor-pointer">$50</button>
+                            <button type="button" data-profit="100" class="profit-pill px-2.5 py-1 rounded-lg text-xs font-mono bg-elevated hover:bg-emerald-500/20 text-slate-300 border border-slate-700/80 transition-colors cursor-pointer">$100</button>
+                            <button type="button" data-profit="200" class="profit-pill px-2.5 py-1 rounded-lg text-xs font-mono bg-elevated hover:bg-emerald-500/20 text-slate-300 border border-slate-700/80 transition-colors cursor-pointer">$200</button>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- 2B. MODE 2 INPUTS: Chart Price & $ Risk -> Exact Lot Size -->
+                <section id="panel-mode-2" class="hidden bg-surface border border-bordercol rounded-2xl p-5 shadow-xl shadow-black/20 space-y-5">
+                    <h2 class="text-xs font-semibold uppercase tracking-wider text-slate-400 flex items-center gap-2">
+                        <span class="w-2 h-2 rounded-full bg-blue-500"></span>
+                        2. Chart SL / TP &amp; Max USD Risk
+                    </h2>
+
+                    <!-- Max Loss ($) -->
+                    <div class="space-y-2">
+                        <label for="m2-max-loss" class="block text-xs font-medium text-rose-400">Max Loss You Want (USD)</label>
+                        <div class="relative">
+                            <span class="absolute left-3.5 top-1/2 -translate-y-1/2 text-rose-400 font-mono font-bold">$</span>
+                            <input type="number" id="m2-max-loss" value="20" min="0.1" step="any" class="w-full bg-elevated border border-rose-500/35 rounded-xl pl-8 pr-3.5 py-2.5 text-base font-mono font-semibold tabular-nums text-white focus:outline-none focus:ring-2 focus:ring-rose-500/40 focus:border-rose-500 transition-all">
+                        </div>
+                        <div class="flex flex-wrap gap-1.5">
+                            <button type="button" data-m2loss="5" class="m2-loss-pill px-2.5 py-1 rounded-lg text-xs font-mono bg-elevated hover:bg-rose-500/20 text-slate-300 border border-slate-700/80 transition-colors cursor-pointer">$5</button>
+                            <button type="button" data-m2loss="10" class="m2-loss-pill px-2.5 py-1 rounded-lg text-xs font-mono bg-elevated hover:bg-rose-500/20 text-slate-300 border border-slate-700/80 transition-colors cursor-pointer">$10</button>
+                            <button type="button" data-m2loss="20" class="m2-loss-pill px-2.5 py-1 rounded-lg text-xs font-mono bg-rose-500/20 text-rose-300 border border-rose-500/50 transition-colors cursor-pointer">$20</button>
+                            <button type="button" data-m2loss="50" class="m2-loss-pill px-2.5 py-1 rounded-lg text-xs font-mono bg-elevated hover:bg-rose-500/20 text-slate-300 border border-slate-700/80 transition-colors cursor-pointer">$50</button>
+                            <button type="button" data-m2loss="100" class="m2-loss-pill px-2.5 py-1 rounded-lg text-xs font-mono bg-elevated hover:bg-rose-500/20 text-slate-300 border border-slate-700/80 transition-colors cursor-pointer">$100</button>
+                        </div>
+                    </div>
+
+                    <!-- Chart Stop Loss Price -->
+                    <div>
+                        <label for="m2-sl-price" class="block text-xs font-medium text-rose-400 mb-1.5">Stop Loss Price (from chart)</label>
+                        <input type="number" id="m2-sl-price" step="any" class="w-full bg-elevated border border-rose-500/35 rounded-xl px-3.5 py-2.5 text-base font-mono font-semibold tabular-nums text-white focus:outline-none focus:ring-2 focus:ring-rose-500/40 focus:border-rose-500 transition-all">
+                    </div>
+
+                    <!-- Chart Take Profit Price + Quick R:R Auto-Fill -->
+                    <div class="space-y-2">
+                        <div class="flex items-center justify-between">
+                            <label for="m2-tp-price" class="text-xs font-medium text-emerald-400">Take Profit Price (optional)</label>
+                            <span class="text-[11px] text-slate-500">or auto-fill R:R:</span>
+                        </div>
+                        <input type="number" id="m2-tp-price" step="any" class="w-full bg-elevated border border-emerald-500/35 rounded-xl px-3.5 py-2.5 text-base font-mono font-semibold tabular-nums text-white focus:outline-none focus:ring-2 focus:ring-emerald-500/40 focus:border-emerald-500 transition-all">
+                        <div class="flex flex-wrap gap-1.5">
+                            <button type="button" data-rr="1.5" class="m2-rr-pill px-2.5 py-1 rounded-lg text-xs font-mono bg-elevated hover:bg-emerald-500/20 text-slate-300 border border-slate-700/80 transition-colors cursor-pointer">1 : 1.5</button>
+                            <button type="button" data-rr="2" class="m2-rr-pill px-2.5 py-1 rounded-lg text-xs font-mono bg-elevated hover:bg-emerald-500/20 text-slate-300 border border-slate-700/80 transition-colors cursor-pointer">1 : 2</button>
+                            <button type="button" data-rr="3" class="m2-rr-pill px-2.5 py-1 rounded-lg text-xs font-mono bg-elevated hover:bg-emerald-500/20 text-slate-300 border border-slate-700/80 transition-colors cursor-pointer">1 : 3</button>
+                            <button type="button" data-rr="4" class="m2-rr-pill px-2.5 py-1 rounded-lg text-xs font-mono bg-elevated hover:bg-emerald-500/20 text-slate-300 border border-slate-700/80 transition-colors cursor-pointer">1 : 4</button>
+                        </div>
+                    </div>
+
+                    <!-- Mode 2 Validation Banner -->
+                    <div id="m2-validation-error" class="hidden p-3 rounded-xl bg-rose-500/15 border border-rose-500/40 text-xs text-rose-200 flex items-start gap-2">
+                        <svg class="w-4 h-4 text-rose-400 shrink-0 mt-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126zM12 15.75h.007v.008H12v-.008z" /></svg>
+                        <span id="m2-validation-text">Invalid Stop Loss / Take Profit price for this direction.</span>
+                    </div>
+                </section>
+            </div>
+
+            <!-- RIGHT COLUMN: Results Dashboard -->
+            <div class="lg:col-span-7 space-y-5">
+
+                <!-- MODE 1 HERO OUTPUT: Exact SL & TP Prices -->
+                <div id="output-hero-mode-1" class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <!-- Stop Loss Price Card -->
+                    <div class="bg-gradient-to-br from-surface via-surface to-rose-950/30 border border-rose-500/35 rounded-2xl p-5 shadow-xl shadow-black/25 flex flex-col justify-between">
+                        <div>
+                            <div class="flex items-center justify-between mb-1">
+                                <span class="text-xs font-semibold uppercase tracking-wider text-rose-400">Place Stop Loss (SL) At</span>
+                                <span id="out-m1-sl-pips" class="text-xs font-mono px-2 py-0.5 rounded-md bg-rose-500/15 text-rose-300">20.0 pips</span>
+                            </div>
+                            <div id="out-m1-sl-price" class="text-3xl sm:text-4xl font-bold font-mono tabular-nums tracking-tight text-white mt-1.5">1.08300</div>
+                            <p class="text-xs text-slate-400 mt-1.5">
+                                Actual Loss: <strong id="out-m1-actual-loss" class="font-mono text-rose-400">-$10.00</strong>
+                            </p>
+                        </div>
+                        <button type="button" id="btn-copy-sl" class="mt-4 w-full py-2.5 px-4 rounded-xl bg-rose-500/20 hover:bg-rose-500/30 text-rose-300 border border-rose-500/40 text-xs font-semibold flex items-center justify-center gap-2 transition-all active:scale-95 cursor-pointer">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15.75 17.25v3.375c0 .621-.504 1.125-1.125 1.125h-9.75a1.125 1.125 0 01-1.125-1.125V7.875c0-.621.504-1.125 1.125-1.125H6.75a9.06 9.06 0 011.5.124m7.5 10.376h3.375c.621 0 1.125-.504 1.125-1.125V11.25c0-4.46-3.243-8.161-7.5-8.876a9.06 9.06 0 00-1.5-.124H9.375c-.621 0-1.125.504-1.125 1.125v3.5m7.5 10.375H9.375a1.125 1.125 0 01-1.125-1.125v-9.25m12 6.625v-1.875a3.375 3.375 0 00-3.375-3.375h-1.5a1.125 1.125 0 01-1.125-1.125v-1.5a3.375 3.375 0 00-3.375-3.375H9.75" /></svg>
+                            Copy SL Price
+                        </button>
+                    </div>
+
+                    <!-- Take Profit Price Card -->
+                    <div class="bg-gradient-to-br from-surface via-surface to-emerald-950/30 border border-emerald-500/35 rounded-2xl p-5 shadow-xl shadow-black/25 flex flex-col justify-between">
+                        <div>
+                            <div class="flex items-center justify-between mb-1">
+                                <span class="text-xs font-semibold uppercase tracking-wider text-emerald-400">Place Take Profit (TP) At</span>
+                                <span id="out-m1-tp-pips" class="text-xs font-mono px-2 py-0.5 rounded-md bg-emerald-500/15 text-emerald-300">60.0 pips</span>
+                            </div>
+                            <div id="out-m1-tp-price" class="text-3xl sm:text-4xl font-bold font-mono tabular-nums tracking-tight text-white mt-1.5">1.09100</div>
+                            <p class="text-xs text-slate-400 mt-1.5">
+                                Actual Profit: <strong id="out-m1-actual-profit" class="font-mono text-emerald-400">+$30.00</strong>
+                            </p>
+                        </div>
+                        <button type="button" id="btn-copy-tp" class="mt-4 w-full py-2.5 px-4 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-300 border border-emerald-500/40 text-xs font-semibold flex items-center justify-center gap-2 transition-all active:scale-95 cursor-pointer">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15.75 17.25v3.375c0 .621-.504 1.125-1.125 1.125h-9.75a1.125 1.125 0 01-1.125-1.125V7.875c0-.621.504-1.125 1.125-1.125H6.75a9.06 9.06 0 011.5.124m7.5 10.376h3.375c.621 0 1.125-.504 1.125-1.125V11.25c0-4.46-3.243-8.161-7.5-8.876a9.06 9.06 0 00-1.5-.124H9.375c-.621 0-1.125.504-1.125 1.125v3.5m7.5 10.375H9.375a1.125 1.125 0 01-1.125-1.125v-9.25m12 6.625v-1.875a3.375 3.375 0 00-3.375-3.375h-1.5a1.125 1.125 0 01-1.125-1.125v-1.5a3.375 3.375 0 00-3.375-3.375H9.75" /></svg>
+                            Copy TP Price
+                        </button>
+                    </div>
+                </div>
+
+                <!-- MODE 2 HERO OUTPUT: Recommended Lot Size + Nearby Lot Comparison -->
+                <div id="output-hero-mode-2" class="hidden space-y-4">
+                    <div class="bg-gradient-to-br from-surface via-surface to-blue-950/35 border border-blue-500/35 rounded-2xl p-5 sm:p-6 shadow-xl shadow-black/25">
+                        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                            <div>
+                                <p class="text-xs font-semibold uppercase tracking-wider text-blue-400">Recommended Lot Size</p>
+                                <div class="flex items-baseline gap-2.5 mt-1">
+                                    <span id="out-m2-lot" class="text-4xl sm:text-5xl font-bold font-mono tabular-nums text-white">0.08</span>
+                                    <span class="text-sm font-medium text-slate-400">Lots</span>
+                                </div>
+                                <p class="text-xs text-slate-400 mt-1.5">
+                                    Actual Risk at this lot: <strong id="out-m2-actual-risk" class="font-mono text-rose-400">-$20.00</strong>
+                                    <span class="mx-1.5 text-slate-600">&bull;</span>
+                                    Projected Profit: <strong id="out-m2-actual-profit" class="font-mono text-emerald-400">+$40.00</strong>
+                                </p>
+                            </div>
+                            <button type="button" id="btn-copy-lot" class="px-5 py-3 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-sm font-semibold shadow-lg shadow-blue-600/25 flex items-center justify-center gap-2 transition-all active:scale-95 cursor-pointer">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15.75 17.25v3.375c0 .621-.504 1.125-1.125 1.125h-9.75a1.125 1.125 0 01-1.125-1.125V7.875c0-.621.504-1.125 1.125-1.125H6.75a9.06 9.06 0 011.5.124m7.5 10.376h3.375c.621 0 1.125-.504 1.125-1.125V11.25c0-4.46-3.243-8.161-7.5-8.876a9.06 9.06 0 00-1.5-.124H9.375c-.621 0-1.125.504-1.125 1.125v3.5m7.5 10.375H9.375a1.125 1.125 0 01-1.125-1.125v-9.25m12 6.625v-1.875a3.375 3.375 0 00-3.375-3.375h-1.5a1.125 1.125 0 01-1.125-1.125v-1.5a3.375 3.375 0 00-3.375-3.375H9.75" /></svg>
+                                Copy Lot Size
+                            </button>
+                        </div>
+
+                        <!-- Nearby Lot Comparison Strip -->
+                        <div class="mt-5 pt-4 border-t border-slate-800/80">
+                            <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-2">Nearby Broker Lot Options (0.01 step)</p>
+                            <div id="nearby-lots-strip" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs font-mono">
+                                <!-- Populated via JS -->
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- VISUAL TRADE PRICE LADDER (Shared across both modes) -->
+                <section class="bg-surface border border-bordercol rounded-2xl p-5 shadow-xl shadow-black/20">
+                    <div class="flex items-center justify-between mb-3">
+                        <h3 class="text-xs font-semibold uppercase tracking-wider text-slate-400">Visual Trade Price Ladder</h3>
+                        <span id="ladder-rr-badge" class="text-xs font-mono font-semibold px-2.5 py-0.5 rounded-full bg-blue-500/15 text-blue-300 border border-blue-500/30">1 : 3.00 R:R</span>
+                    </div>
+
+                    <!-- Top Price Labels -->
+                    <div class="flex items-end justify-between text-xs font-mono tabular-nums mb-2">
+                        <div class="text-left">
+                            <span class="block text-[10px] uppercase text-rose-400 font-sans font-semibold">Stop Loss</span>
+                            <span id="ladder-sl-price" class="text-sm font-bold text-rose-300">1.08300</span>
+                        </div>
+                        <div class="text-center">
+                            <span class="block text-[10px] uppercase text-blue-400 font-sans font-semibold">Entry</span>
+                            <span id="ladder-entry-price" class="text-sm font-bold text-white">1.08500</span>
+                        </div>
+                        <div class="text-right">
+                            <span class="block text-[10px] uppercase text-emerald-400 font-sans font-semibold">Take Profit</span>
+                            <span id="ladder-tp-price" class="text-sm font-bold text-emerald-300">1.09100</span>
+                        </div>
+                    </div>
+
+                    <!-- Proportional Risk / Reward Bar -->
+                    <div class="relative w-full h-4 bg-elevated rounded-full overflow-hidden flex p-0.5 gap-0.5">
+                        <div id="ladder-risk-bar" class="h-full bg-gradient-to-r from-rose-600 to-rose-400 rounded-l-full transition-all duration-300" style="width: 25%;"></div>
+                        <div id="ladder-profit-bar" class="h-full bg-gradient-to-r from-emerald-400 to-emerald-600 rounded-r-full transition-all duration-300" style="width: 75%;"></div>
+                    </div>
+
+                    <!-- Bottom USD & Pips Labels -->
+                    <div class="flex items-center justify-between text-xs font-mono tabular-nums mt-2">
+                        <span id="ladder-risk-meta" class="text-rose-400">-$10.00 (20.0 pips)</span>
+                        <span id="ladder-profit-meta" class="text-emerald-400">+$30.00 (60.0 pips)</span>
+                    </div>
+                </section>
+
+                <!-- Key Metrics Grid -->
+                <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                    <div class="bg-surface border border-bordercol rounded-xl p-3.5">
+                        <p class="text-[11px] text-slate-400">Pip Value (1 pip)</p>
+                        <p id="stat-pip-val" class="text-base sm:text-lg font-bold font-mono tabular-nums text-blue-300 mt-0.5">$0.50</p>
+                    </div>
+                    <div class="bg-surface border border-bordercol rounded-xl p-3.5">
+                        <p class="text-[11px] text-slate-400">SL Distance</p>
+                        <p id="stat-sl-pips" class="text-base sm:text-lg font-bold font-mono tabular-nums text-rose-400 mt-0.5">20.0 pips</p>
+                    </div>
+                    <div class="bg-surface border border-bordercol rounded-xl p-3.5">
+                        <p class="text-[11px] text-slate-400">TP Distance</p>
+                        <p id="stat-tp-pips" class="text-base sm:text-lg font-bold font-mono tabular-nums text-emerald-400 mt-0.5">60.0 pips</p>
+                    </div>
+                    <div class="bg-surface border border-bordercol rounded-xl p-3.5">
+                        <p class="text-[11px] text-slate-400">Risk : Reward</p>
+                        <p id="stat-rr" class="text-base sm:text-lg font-bold font-mono tabular-nums text-white mt-0.5">1 : 3.00</p>
+                    </div>
+                </div>
+
+                <!-- Save Setup Action Bar -->
+                <div class="flex justify-end">
+                    <button type="button" id="btn-save-log" class="w-full sm:w-auto px-5 py-2.5 rounded-xl bg-elevated hover:bg-slate-700 text-slate-100 border border-slate-700 text-xs font-semibold flex items-center justify-center gap-2 transition-all active:scale-95 cursor-pointer">
+                        <svg class="w-4 h-4 text-blue-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M17.593 3.322c1.1.128 1.907 1.077 1.907 2.185V21L12 17.25 4.5 21V5.507c0-1.108.806-2.057 1.907-2.185a48.507 48.507 0 0111.186 0z" /></svg>
+                        Save Setup to Trade Plan Log
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Quick Trade Plan Log (Collapsible, localStorage) -->
+        <section class="bg-surface border border-bordercol rounded-2xl overflow-hidden shadow-xl shadow-black/20">
+            <div class="px-5 py-4 border-b border-bordercol flex flex-wrap items-center justify-between gap-3">
+                <button type="button" id="btn-toggle-log" class="flex items-center gap-2.5 text-left cursor-pointer group">
+                    <svg id="log-chevron" class="w-4 h-4 text-slate-400 transition-transform duration-200" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19.5 8.25l-7.5 7.5-7.5-7.5" /></svg>
+                    <div>
+                        <h3 class="text-sm font-semibold text-slate-200 flex items-center gap-2 group-hover:text-white transition-colors">
+                            Quick Trade Plan Log
+                            <span id="log-count-badge" class="text-[11px] font-mono px-2 py-0.5 rounded-full bg-elevated text-blue-400 border border-bordercol">0</span>
+                        </h3>
+                    </div>
+                </button>
+                <button type="button" id="btn-clear-log" class="px-3 py-1.5 rounded-lg text-xs font-medium bg-elevated hover:bg-rose-500/20 text-slate-400 hover:text-rose-400 border border-bordercol transition-colors cursor-pointer">
+                    Clear All
+                </button>
+            </div>
+            <div id="log-table-wrapper" class="overflow-x-auto">
+                <table class="w-full text-left border-collapse">
+                    <thead>
+                        <tr class="bg-elevated/50 text-[11px] font-semibold uppercase tracking-wider text-slate-400 border-b border-bordercol">
+                            <th class="py-3 px-4">Pair / Time</th>
+                            <th class="py-3 px-4">Dir</th>
+                            <th class="py-3 px-4">Lot</th>
+                            <th class="py-3 px-4">Entry</th>
+                            <th class="py-3 px-4">SL Price</th>
+                            <th class="py-3 px-4">TP Price</th>
+                            <th class="py-3 px-4">Risk / Profit</th>
+                            <th class="py-3 px-4">R:R</th>
+                            <th class="py-3 px-4 text-right">Del</th>
+                        </tr>
+                    </thead>
+                    <tbody id="trade-log-tbody" class="divide-y divide-bordercol/70 text-xs sm:text-sm">
+                        <!-- Populated via JS -->
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <footer class="text-center text-xs text-slate-500 pb-6">
+            FX Price &amp; Lot Calculator &bull; Standard contract sizes (100k FX, 100 oz XAU, 5,000 oz XAG). Always verify spread &amp; broker tick size before executing.
+        </footer>
+    </main>
+
+    <script>
+        /**
+         * Complete 65+ Forex Pairs & Precious Metals Database
+         * quotePerUSD: approximate units of Quote Currency per 1 USD (used for Crosses)
+         */
+        const QUOTE_PER_USD = {
+            USD: 1.00,
+            EUR: 0.92,
+            GBP: 0.79,
+            JPY: 152.50,
+            CHF: 0.882,
+            AUD: 1.54,
+            NZD: 1.67,
+            CAD: 1.395,
+            SGD: 1.34,
+            HKD: 7.78,
+            MXN: 20.10,
+            ZAR: 18.20,
+            TRY: 34.50,
+            NOK: 11.05,
+            SEK: 10.85,
+            DKK: 6.88,
+            PLN: 4.05,
+            CZK: 23.60,
+            HUF: 378.00,
+            CNH: 7.24,
+            INR: 84.50
+        };
+
+        const PAIRS_LIST = [
+            // MAJORS (7)
+            { symbol: 'EUR/USD', cat: 'Major', base: 'EUR', quote: 'USD', pip: 0.0001, dec: 5, contract: 100000, price: 1.08500 },
+            { symbol: 'GBP/USD', cat: 'Major', base: 'GBP', quote: 'USD', pip: 0.0001, dec: 5, contract: 100000, price: 1.27200 },
+            { symbol: 'USD/JPY', cat: 'Major', base: 'USD', quote: 'JPY', pip: 0.01,   dec: 3, contract: 100000, price: 152.500 },
+            { symbol: 'USD/CHF', cat: 'Major', base: 'USD', quote: 'CHF', pip: 0.0001, dec: 5, contract: 100000, price: 0.88200 },
+            { symbol: 'AUD/USD', cat: 'Major', base: 'AUD', quote: 'USD', pip: 0.0001, dec: 5, contract: 100000, price: 0.65400 },
+            { symbol: 'USD/CAD', cat: 'Major', base: 'USD', quote: 'CAD', pip: 0.0001, dec: 5, contract: 100000, price: 1.39500 },
+            { symbol: 'NZD/USD', cat: 'Major', base: 'NZD', quote: 'USD', pip: 0.0001, dec: 5, contract: 100000, price: 0.59800 },
+
+            // METALS (2)
+            { symbol: 'XAU/USD', cat: 'Metal', base: 'XAU', quote: 'USD', pip: 0.01,   dec: 2, contract: 100,    price: 2650.00 },
+            { symbol: 'XAG/USD', cat: 'Metal', base: 'XAG', quote: 'USD', pip: 0.01,   dec: 2, contract: 5000,   price: 31.20 },
+
+            // MINORS / CROSSES (21)
+            { symbol: 'EUR/GBP', cat: 'Minor', base: 'EUR', quote: 'GBP', pip: 0.0001, dec: 5, contract: 100000, price: 0.85300 },
+            { symbol: 'EUR/JPY', cat: 'Minor', base: 'EUR', quote: 'JPY', pip: 0.01,   dec: 3, contract: 100000, price: 165.400 },
+            { symbol: 'EUR/CHF', cat: 'Minor', base: 'EUR', quote: 'CHF', pip: 0.0001, dec: 5, contract: 100000, price: 0.95700 },
+            { symbol: 'EUR/AUD', cat: 'Minor', base: 'EUR', quote: 'AUD', pip: 0.0001, dec: 5, contract: 100000, price: 1.65900 },
+            { symbol: 'EUR/CAD', cat: 'Minor', base: 'EUR', quote: 'CAD', pip: 0.0001, dec: 5, contract: 100000, price: 1.51300 },
+            { symbol: 'EUR/NZD', cat: 'Minor', base: 'EUR', quote: 'NZD', pip: 0.0001, dec: 5, contract: 100000, price: 1.81400 },
+            { symbol: 'GBP/JPY', cat: 'Minor', base: 'GBP', quote: 'JPY', pip: 0.01,   dec: 3, contract: 100000, price: 193.900 },
+            { symbol: 'GBP/CHF', cat: 'Minor', base: 'GBP', quote: 'CHF', pip: 0.0001, dec: 5, contract: 100000, price: 1.12200 },
+            { symbol: 'GBP/AUD', cat: 'Minor', base: 'GBP', quote: 'AUD', pip: 0.0001, dec: 5, contract: 100000, price: 1.94500 },
+            { symbol: 'GBP/CAD', cat: 'Minor', base: 'GBP', quote: 'CAD', pip: 0.0001, dec: 5, contract: 100000, price: 1.77400 },
+            { symbol: 'GBP/NZD', cat: 'Minor', base: 'GBP', quote: 'NZD', pip: 0.0001, dec: 5, contract: 100000, price: 2.12700 },
+            { symbol: 'AUD/JPY', cat: 'Minor', base: 'AUD', quote: 'JPY', pip: 0.01,   dec: 3, contract: 100000, price: 99.700 },
+            { symbol: 'AUD/CHF', cat: 'Minor', base: 'AUD', quote: 'CHF', pip: 0.0001, dec: 5, contract: 100000, price: 0.57700 },
+            { symbol: 'AUD/CAD', cat: 'Minor', base: 'AUD', quote: 'CAD', pip: 0.0001, dec: 5, contract: 100000, price: 0.91200 },
+            { symbol: 'AUD/NZD', cat: 'Minor', base: 'AUD', quote: 'NZD', pip: 0.0001, dec: 5, contract: 100000, price: 1.09300 },
+            { symbol: 'NZD/JPY', cat: 'Minor', base: 'NZD', quote: 'JPY', pip: 0.01,   dec: 3, contract: 100000, price: 91.200 },
+            { symbol: 'NZD/CHF', cat: 'Minor', base: 'NZD', quote: 'CHF', pip: 0.0001, dec: 5, contract: 100000, price: 0.52700 },
+            { symbol: 'NZD/CAD', cat: 'Minor', base: 'NZD', quote: 'CAD', pip: 0.0001, dec: 5, contract: 100000, price: 0.83400 },
+            { symbol: 'CAD/JPY', cat: 'Minor', base: 'CAD', quote: 'JPY', pip: 0.01,   dec: 3, contract: 100000, price: 109.300 },
+            { symbol: 'CAD/CHF', cat: 'Minor', base: 'CAD', quote: 'CHF', pip: 0.0001, dec: 5, contract: 100000, price: 0.63200 },
+            { symbol: 'CHF/JPY', cat: 'Minor', base: 'CHF', quote: 'JPY', pip: 0.01,   dec: 3, contract: 100000, price: 172.900 },
+
+            // EXOTICS (35+)
+            { symbol: 'USD/SGD', cat: 'Exotic', base: 'USD', quote: 'SGD', pip: 0.0001, dec: 5, contract: 100000, price: 1.34000 },
+            { symbol: 'USD/HKD', cat: 'Exotic', base: 'USD', quote: 'HKD', pip: 0.0001, dec: 5, contract: 100000, price: 7.78000 },
+            { symbol: 'USD/MXN', cat: 'Exotic', base: 'USD', quote: 'MXN', pip: 0.0001, dec: 5, contract: 100000, price: 20.10000 },
+            { symbol: 'USD/ZAR', cat: 'Exotic', base: 'USD', quote: 'ZAR', pip: 0.0001, dec: 5, contract: 100000, price: 18.20000 },
+            { symbol: 'USD/TRY', cat: 'Exotic', base: 'USD', quote: 'TRY', pip: 0.0001, dec: 5, contract: 100000, price: 34.50000 },
+            { symbol: 'USD/NOK', cat: 'Exotic', base: 'USD', quote: 'NOK', pip: 0.0001, dec: 5, contract: 100000, price: 11.05000 },
+            { symbol: 'USD/SEK', cat: 'Exotic', base: 'USD', quote: 'SEK', pip: 0.0001, dec: 5, contract: 100000, price: 10.85000 },
+            { symbol: 'USD/DKK', cat: 'Exotic', base: 'USD', quote: 'DKK', pip: 0.0001, dec: 5, contract: 100000, price: 6.88000 },
+            { symbol: 'USD/PLN', cat: 'Exotic', base: 'USD', quote: 'PLN', pip: 0.0001, dec: 5, contract: 100000, price: 4.05000 },
+            { symbol: 'USD/CZK', cat: 'Exotic', base: 'USD', quote: 'CZK', pip: 0.0001, dec: 5, contract: 100000, price: 23.60000 },
+            { symbol: 'USD/HUF', cat: 'Exotic', base: 'USD', quote: 'HUF', pip: 0.01,   dec: 3, contract: 100000, price: 378.000 },
+            { symbol: 'USD/CNH', cat: 'Exotic', base: 'USD', quote: 'CNH', pip: 0.0001, dec: 5, contract: 100000, price: 7.24000 },
+            { symbol: 'USD/INR', cat: 'Exotic', base: 'USD', quote: 'INR', pip: 0.0001, dec: 4, contract: 100000, price: 84.5000 },
+            { symbol: 'EUR/SGD', cat: 'Exotic', base: 'EUR', quote: 'SGD', pip: 0.0001, dec: 5, contract: 100000, price: 1.45400 },
+            { symbol: 'EUR/HKD', cat: 'Exotic', base: 'EUR', quote: 'HKD', pip: 0.0001, dec: 5, contract: 100000, price: 8.44000 },
+            { symbol: 'EUR/MXN', cat: 'Exotic', base: 'EUR', quote: 'MXN', pip: 0.0001, dec: 5, contract: 100000, price: 21.80000 },
+            { symbol: 'EUR/ZAR', cat: 'Exotic', base: 'EUR', quote: 'ZAR', pip: 0.0001, dec: 5, contract: 100000, price: 19.75000 },
+            { symbol: 'EUR/TRY', cat: 'Exotic', base: 'EUR', quote: 'TRY', pip: 0.0001, dec: 5, contract: 100000, price: 37.43000 },
+            { symbol: 'EUR/NOK', cat: 'Exotic', base: 'EUR', quote: 'NOK', pip: 0.0001, dec: 5, contract: 100000, price: 11.98000 },
+            { symbol: 'EUR/SEK', cat: 'Exotic', base: 'EUR', quote: 'SEK', pip: 0.0001, dec: 5, contract: 100000, price: 11.77000 },
+            { symbol: 'EUR/DKK', cat: 'Exotic', base: 'EUR', quote: 'DKK', pip: 0.0001, dec: 5, contract: 100000, price: 7.46000 },
+            { symbol: 'EUR/PLN', cat: 'Exotic', base: 'EUR', quote: 'PLN', pip: 0.0001, dec: 5, contract: 100000, price: 4.39000 },
+            { symbol: 'EUR/CZK', cat: 'Exotic', base: 'EUR', quote: 'CZK', pip: 0.0001, dec: 5, contract: 100000, price: 25.60000 },
+            { symbol: 'EUR/HUF', cat: 'Exotic', base: 'EUR', quote: 'HUF', pip: 0.01,   dec: 3, contract: 100000, price: 410.000 },
+            { symbol: 'GBP/SGD', cat: 'Exotic', base: 'GBP', quote: 'SGD', pip: 0.0001, dec: 5, contract: 100000, price: 1.70400 },
+            { symbol: 'GBP/HKD', cat: 'Exotic', base: 'GBP', quote: 'HKD', pip: 0.0001, dec: 5, contract: 100000, price: 9.89000 },
+            { symbol: 'GBP/ZAR', cat: 'Exotic', base: 'GBP', quote: 'ZAR', pip: 0.0001, dec: 5, contract: 100000, price: 23.15000 },
+            { symbol: 'GBP/TRY', cat: 'Exotic', base: 'GBP', quote: 'TRY', pip: 0.0001, dec: 5, contract: 100000, price: 43.88000 },
+            { symbol: 'GBP/NOK', cat: 'Exotic', base: 'GBP', quote: 'NOK', pip: 0.0001, dec: 5, contract: 100000, price: 14.05000 },
+            { symbol: 'GBP/SEK', cat: 'Exotic', base: 'GBP', quote: 'SEK', pip: 0.0001, dec: 5, contract: 100000, price: 13.80000 },
+            { symbol: 'GBP/PLN', cat: 'Exotic', base: 'GBP', quote: 'PLN', pip: 0.0001, dec: 5, contract: 100000, price: 5.15000 },
+            { symbol: 'AUD/SGD', cat: 'Exotic', base: 'AUD', quote: 'SGD', pip: 0.0001, dec: 5, contract: 100000, price: 0.87600 },
+            { symbol: 'SGD/JPY', cat: 'Exotic', base: 'SGD', quote: 'JPY', pip: 0.01,   dec: 3, contract: 100000, price: 113.800 },
+            { symbol: 'NOK/JPY', cat: 'Exotic', base: 'NOK', quote: 'JPY', pip: 0.01,   dec: 3, contract: 100000, price: 13.800 },
+            { symbol: 'ZAR/JPY', cat: 'Exotic', base: 'ZAR', quote: 'JPY', pip: 0.01,   dec: 3, contract: 100000, price: 8.380 }
+        ];
+
+        // State
+        let state = {
+            mode: 1, // 1: Risk&Lot -> SL/TP | 2: ChartPrice&Risk -> Lot
+            pairObj: PAIRS_LIST[0],
+            direction: 'buy', // 'buy' | 'sell'
+            entryPrice: 1.08500,
+            crossRate: 1.0,
+            // Mode 1
+            m1Lot: 0.05,
+            m1MaxLoss: 10,
+            m1TargetProfit: 30,
+            // Mode 2
+            m2MaxLoss: 20,
+            m2SlPrice: 1.08250,
+            m2TpPrice: 1.09000
+        };
+
+        let latestSnapshot = null;
+
+        // DOM Cache
+        const el = {
+            tabMode1: document.getElementById('tab-mode-1'),
+            tabMode2: document.getElementById('tab-mode-2'),
+            panelMode1: document.getElementById('panel-mode-1'),
+            panelMode2: document.getElementById('panel-mode-2'),
+            outHeroMode1: document.getElementById('output-hero-mode-1'),
+            outHeroMode2: document.getElementById('output-hero-mode-2'),
+
+            pairTriggerBtn: document.getElementById('pair-trigger-btn'),
+            pairDropdownPanel: document.getElementById('pair-dropdown-panel'),
+            pairSearchInput: document.getElementById('pair-search-input'),
+            pairListContainer: document.getElementById('pair-list-container'),
+            selectedPairName: document.getElementById('selected-pair-name'),
+            selectedPairCat: document.getElementById('selected-pair-cat'),
+            pairMetaBadge: document.getElementById('pair-meta-badge'),
+            crossRateWrapper: document.getElementById('cross-rate-wrapper'),
+            crossRateLabel: document.getElementById('cross-rate-label'),
+            crossRateInput: document.getElementById('cross-rate-input'),
+
+            dirBuy: document.getElementById('dir-buy'),
+            dirSell: document.getElementById('dir-sell'),
+            entryPrice: document.getElementById('entry-price'),
+
+            // Mode 1
+            m1LotSize: document.getElementById('m1-lot-size'),
+            m1UnitsHint: document.getElementById('m1-units-hint'),
+            m1MaxLoss: document.getElementById('m1-max-loss'),
+            m1TargetProfit: document.getElementById('m1-target-profit'),
+            lotPills: document.querySelectorAll('.lot-pill'),
+            lossPills: document.querySelectorAll('.loss-pill'),
+            profitPills: document.querySelectorAll('.profit-pill'),
+
+            outM1SlPrice: document.getElementById('out-m1-sl-price'),
+            outM1TpPrice: document.getElementById('out-m1-tp-price'),
+            outM1SlPips: document.getElementById('out-m1-sl-pips'),
+            outM1TpPips: document.getElementById('out-m1-tp-pips'),
+            outM1ActualLoss: document.getElementById('out-m1-actual-loss'),
+            outM1ActualProfit: document.getElementById('out-m1-actual-profit'),
+            btnCopySl: document.getElementById('btn-copy-sl'),
+            btnCopyTp: document.getElementById('btn-copy-tp'),
+
+            // Mode 2
+            m2MaxLoss: document.getElementById('m2-max-loss'),
+            m2SlPrice: document.getElementById('m2-sl-price'),
+            m2TpPrice: document.getElementById('m2-tp-price'),
+            m2LossPills: document.querySelectorAll('.m2-loss-pill'),
+            m2RrPills: document.querySelectorAll('.m2-rr-pill'),
+            m2ValidationError: document.getElementById('m2-validation-error'),
+            m2ValidationText: document.getElementById('m2-validation-text'),
+            outM2Lot: document.getElementById('out-m2-lot'),
+            outM2ActualRisk: document.getElementById('out-m2-actual-risk'),
+            outM2ActualProfit: document.getElementById('out-m2-actual-profit'),
+            nearbyLotsStrip: document.getElementById('nearby-lots-strip'),
+            btnCopyLot: document.getElementById('btn-copy-lot'),
+
+            // Ladder & Stats
+            ladderRrBadge: document.getElementById('ladder-rr-badge'),
+            ladderSlPrice: document.getElementById('ladder-sl-price'),
+            ladderEntryPrice: document.getElementById('ladder-entry-price'),
+            ladderTpPrice: document.getElementById('ladder-tp-price'),
+            ladderRiskBar: document.getElementById('ladder-risk-bar'),
+            ladderProfitBar: document.getElementById('ladder-profit-bar'),
+            ladderRiskMeta: document.getElementById('ladder-risk-meta'),
+            ladderProfitMeta: document.getElementById('ladder-profit-meta'),
+            statPipVal: document.getElementById('stat-pip-val'),
+            statSlPips: document.getElementById('stat-sl-pips'),
+            statTpPips: document.getElementById('stat-tp-pips'),
+            statRr: document.getElementById('stat-rr'),
+
+            // Log & Misc
+            btnSaveLog: document.getElementById('btn-save-log'),
+            btnToggleLog: document.getElementById('btn-toggle-log'),
+            logChevron: document.getElementById('log-chevron'),
+            logTableWrapper: document.getElementById('log-table-wrapper'),
+            logCountBadge: document.getElementById('log-count-badge'),
+            tradeLogTbody: document.getElementById('trade-log-tbody'),
+            btnClearLog: document.getElementById('btn-clear-log'),
+            btnReset: document.getElementById('btn-reset'),
+            toastContainer: document.getElementById('toast-container')
+        };
+
+        // Helpers
+        function fmtUSD(val, showPlus = false) {
+            const abs = Math.abs(val).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+            if (val < 0) return `-$${abs}`;
+            if (showPlus && val > 0) return `+$${abs}`;
+            return `$${abs}`;
+        }
+
+        function showToast(msg, type = 'success') {
+            const t = document.createElement('div');
+            const style = type === 'error'
+                ? 'bg-rose-950/95 border-rose-500/50 text-rose-200'
+                : 'bg-slate-900/95 border-blue-500/50 text-slate-100';
+            t.className = `pointer-events-auto px-4 py-2.5 rounded-xl border shadow-2xl text-xs font-medium flex items-center gap-2 transition-all duration-300 translate-y-2 opacity-0 ${style}`;
+            t.innerHTML = `<span class="w-2 h-2 rounded-full ${type === 'error' ? 'bg-rose-400' : 'bg-emerald-400'}"></span><span>${msg}</span>`;
+            el.toastContainer.appendChild(t);
+            requestAnimationFrame(() => t.classList.remove('translate-y-2', 'opacity-0'));
+            setTimeout(() => {
+                t.classList.add('translate-y-2', 'opacity-0');
+                setTimeout(() => t.remove(), 300);
+            }, 2200);
+        }
+
+        function copyText(text, label) {
+            const ta = document.createElement('textarea');
+            ta.value = text;
+            ta.style.position = 'fixed';
+            ta.style.opacity = '0';
+            document.body.appendChild(ta);
+            ta.select();
+            try {
+                document.execCommand('copy');
+                showToast(`Copied ${label}: ${text}`);
+            } catch {
+                showToast('Could not copy to clipboard', 'error');
+            }
+            document.body.removeChild(ta);
+        }
+
+        function catBadgeClass(cat) {
+            if (cat === 'Major') return 'bg-blue-500/15 text-blue-400 border-blue-500/30';
+            if (cat === 'Metal') return 'bg-amber-500/15 text-amber-400 border-amber-500/30';
+            if (cat === 'Minor') return 'bg-emerald-500/15 text-emerald-400 border-emerald-500/30';
+            return 'bg-purple-500/15 text-purple-400 border-purple-500/30';
+        }
+
+        /**
+         * Pip Value in USD per 1.0 Standard Lot
+         */
+        function getPipValuePerStdLotUSD(pairObj, entryPrice, crossRate) {
+            const pipInQuote = pairObj.pip * pairObj.contract;
+            if (pairObj.quote === 'USD') {
+                return pipInQuote;
+            }
+            if (pairObj.base === 'USD') {
+                return entryPrice > 0 ? (pipInQuote / entryPrice) : 0;
+            }
+            // Cross pair: Quote -> USD using crossRate (units of Quote per 1 USD)
+            return crossRate > 0 ? (pipInQuote / crossRate) : 0;
+        }
+
+        /**
+         * Render Searchable Pair Dropdown
+         */
+        function renderPairList(filter = '') {
+            const q = filter.trim().toLowerCase();
+            const filtered = PAIRS_LIST.filter(p =>
+                p.symbol.toLowerCase().includes(q) ||
+                p.symbol.replace('/', '').toLowerCase().includes(q) ||
+                p.cat.toLowerCase().includes(q)
+            );
+
+            if (filtered.length === 0) {
+                el.pairListContainer.innerHTML = `<li class="px-4 py-4 text-center text-xs text-slate-500">No matching pairs found</li>`;
+                return;
+            }
+
+            el.pairListContainer.innerHTML = filtered.map(p => `
+                <li>
+                    <button type="button" data-symbol="${p.symbol}" class="pair-option-btn w-full px-3.5 py-2.5 flex items-center justify-between hover:bg-elevated transition-colors text-left cursor-pointer ${p.symbol === state.pairObj.symbol ? 'bg-blue-500/10' : ''}">
+                        <span class="font-mono font-semibold text-sm text-white">${p.symbol}</span>
+                        <span class="text-[10px] font-semibold uppercase px-2 py-0.5 rounded-md border ${catBadgeClass(p.cat)}">${p.cat}</span>
+                    </button>
+                </li>
+            `).join('');
+
+            el.pairListContainer.querySelectorAll('.pair-option-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    const found = PAIRS_LIST.find(x => x.symbol === btn.dataset.symbol);
+                    if (found) selectPair(found);
+                    el.pairDropdownPanel.classList.add('hidden');
+                });
+            });
+        }
+
+        function selectPair(pairObj) {
+            state.pairObj = pairObj;
+            state.entryPrice = pairObj.price;
+            el.selectedPairName.textContent = pairObj.symbol;
+            el.selectedPairCat.textContent = pairObj.cat;
+            el.selectedPairCat.className = `text-[10px] font-semibold uppercase px-2 py-0.5 rounded-md border ${catBadgeClass(pairObj.cat)}`;
+            el.pairMetaBadge.textContent = `Pip: ${pairObj.pip}`;
+            el.entryPrice.value = pairObj.price.toFixed(pairObj.dec);
+
+            // Show subtle Cross-Rate box only if neither base nor quote is USD
+            const isCross = pairObj.base !== 'USD' && pairObj.quote !== 'USD';
+            el.crossRateWrapper.classList.toggle('hidden', !isCross);
+            if (isCross) {
+                state.crossRate = QUOTE_PER_USD[pairObj.quote] || 1.0;
+                el.crossRateLabel.textContent = `Quote-to-USD Rate (1 USD = ? ${pairObj.quote})`;
+                el.crossRateInput.value = state.crossRate;
+            }
+
+            // Set sensible default Mode 2 SL & TP prices based on 25 / 50 pips
+            const slDist = 25 * pairObj.pip;
+            const tpDist = 50 * pairObj.pip;
+            if (state.direction === 'buy') {
+                state.m2SlPrice = Number((pairObj.price - slDist).toFixed(pairObj.dec));
+                state.m2TpPrice = Number((pairObj.price + tpDist).toFixed(pairObj.dec));
+            } else {
+                state.m2SlPrice = Number((pairObj.price + slDist).toFixed(pairObj.dec));
+                state.m2TpPrice = Number((pairObj.price - tpDist).toFixed(pairObj.dec));
+            }
+            el.m2SlPrice.value = state.m2SlPrice.toFixed(pairObj.dec);
+            el.m2TpPrice.value = state.m2TpPrice.toFixed(pairObj.dec);
+
+            calculate();
+        }
+
+        /**
+         * Core Calculation Engine
+         */
+        function calculate() {
+            const p = state.pairObj;
+            const entry = Math.max(0.00001, parseFloat(state.entryPrice) || p.price);
+            const pipValStd = getPipValuePerStdLotUSD(p, entry, parseFloat(state.crossRate) || 1);
+            const dirSign = state.direction === 'buy' ? 1 : -1;
+
+            let slPrice = entry, tpPrice = entry, lotSize = 0, actualRisk = 0, actualProfit = 0, slPips = 0, tpPips = 0, pipValTrade = 0;
+
+            if (state.mode === 1) {
+                // MODE 1: $ Risk & Lot -> Exact SL / TP Prices
+                lotSize = Math.max(0.001, parseFloat(state.m1Lot) || 0.01);
+                const targetLoss = Math.max(0, parseFloat(state.m1MaxLoss) || 0);
+                const targetProfit = Math.max(0, parseFloat(state.m1TargetProfit) || 0);
+
+                el.m1UnitsHint.textContent = `${Math.round(lotSize * p.contract).toLocaleString('en-US')} units`;
+
+                pipValTrade = pipValStd * lotSize;
+
+                // Raw pip distances
+                const rawSlPips = pipValTrade > 0 ? (targetLoss / pipValTrade) : 0;
+                const rawTpPips = pipValTrade > 0 ? (targetProfit / pipValTrade) : 0;
+
+                // Snap SL & TP to broker decimal precision
+                const rawSlPrice = entry - (dirSign * rawSlPips * p.pip);
+                const rawTpPrice = entry + (dirSign * rawTpPips * p.pip);
+
+                slPrice = Number(Math.max(0, rawSlPrice).toFixed(p.dec));
+                tpPrice = Number(Math.max(0, rawTpPrice).toFixed(p.dec));
+
+                // Recompute exact actual pips & actual USD at snapped prices
+                slPips = Math.abs(entry - slPrice) / p.pip;
+                tpPips = Math.abs(tpPrice - entry) / p.pip;
+
+                actualRisk = slPips * pipValTrade;
+                actualProfit = tpPips * pipValTrade;
+
+                // Update Mode 1 Hero UI
+                el.outM1SlPrice.textContent = slPrice.toFixed(p.dec);
+                el.outM1TpPrice.textContent = tpPrice.toFixed(p.dec);
+                el.outM1SlPips.textContent = `${slPips.toFixed(1)} pips`;
+                el.outM1TpPips.textContent = `${tpPips.toFixed(1)} pips`;
+                el.outM1ActualLoss.textContent = fmtUSD(-actualRisk);
+                el.outM1ActualProfit.textContent = fmtUSD(actualProfit, true);
+
+            } else {
+                // MODE 2: Chart Price & $ Risk -> Exact Lot Size
+                const targetLoss = Math.max(0, parseFloat(state.m2MaxLoss) || 0);
+                slPrice = parseFloat(state.m2SlPrice) || 0;
+                tpPrice = parseFloat(state.m2TpPrice) || 0;
+
+                // Validate direction
+                let err = '';
+                if (state.direction === 'buy') {
+                    if (slPrice >= entry) err = 'For a Buy (Long) trade, Stop Loss must be below Entry Price.';
+                    else if (tpPrice > 0 && tpPrice <= entry) err = 'For a Buy (Long) trade, Take Profit must be above Entry Price.';
+                } else {
+                    if (slPrice <= entry) err = 'For a Sell (Short) trade, Stop Loss must be above Entry Price.';
+                    else if (tpPrice > 0 && tpPrice >= entry) err = 'For a Sell (Short) trade, Take Profit must be below Entry Price.';
+                }
+
+                if (err) {
+                    el.m2ValidationText.textContent = err;
+                    el.m2ValidationError.classList.remove('hidden');
+                } else {
+                    el.m2ValidationError.classList.add('hidden');
+                }
+
+                slPips = !err ? Math.abs(entry - slPrice) / p.pip : 0;
+                tpPips = (!err && tpPrice > 0) ? Math.abs(tpPrice - entry) / p.pip : 0;
+
+                const riskPerStdLot = slPips * pipValStd;
+                const exactLot = (!err && riskPerStdLot > 0) ? (targetLoss / riskPerStdLot) : 0;
+
+                // Snap to nearest valid 0.01 micro-lot (min 0.01 if valid)
+                lotSize = exactLot > 0 ? Math.max(0.01, Math.round(exactLot * 100) / 100) : 0;
+                pipValTrade = pipValStd * lotSize;
+                actualRisk = slPips * pipValTrade;
+                actualProfit = tpPips * pipValTrade;
+
+                // Update Mode 2 Hero UI
+                el.outM2Lot.textContent = lotSize.toFixed(2);
+                el.outM2ActualRisk.textContent = fmtUSD(-actualRisk);
+                el.outM2ActualProfit.textContent = fmtUSD(actualProfit, true);
+
+                // Nearby Broker Lot Comparison (Lower vs Upper 0.01 step)
+                if (!err && exactLot > 0) {
+                    const lowerLot = Math.max(0.01, Math.floor(exactLot * 100) / 100);
+                    let upperLot = Math.ceil(exactLot * 100) / 100;
+                    if (upperLot === lowerLot) upperLot = Number((lowerLot + 0.01).toFixed(2));
+
+                    const lowerRisk = slPips * pipValStd * lowerLot;
+                    const upperRisk = slPips * pipValStd * upperLot;
+
+                    el.nearbyLotsStrip.innerHTML = `
+                        <div class="p-2.5 rounded-xl bg-elevated/80 border ${lotSize === lowerLot ? 'border-blue-500/50' : 'border-bordercol'} flex items-center justify-between">
+                            <span class="text-slate-300">${lowerLot.toFixed(2)} lots <span class="text-[10px] text-slate-500">(safer)</span></span>
+                            <span class="text-rose-400 font-semibold">${fmtUSD(-lowerRisk)}</span>
+                        </div>
+                        <div class="p-2.5 rounded-xl bg-elevated/80 border ${lotSize === upperLot ? 'border-blue-500/50' : 'border-bordercol'} flex items-center justify-between">
+                            <span class="text-slate-300">${upperLot.toFixed(2)} lots <span class="text-[10px] text-slate-500">(next step)</span></span>
+                            <span class="text-rose-400 font-semibold">${fmtUSD(-upperRisk)}</span>
+                        </div>
+                    `;
+                } else {
+                    el.nearbyLotsStrip.innerHTML = `<div class="col-span-2 text-slate-500">Enter valid Entry &amp; SL prices to see nearby lot steps.</div>`;
+                }
+            }
+
+            // Shared Stats & Visual Ladder
+            const rr = (slPips > 0 && tpPips > 0) ? (tpPips / slPips) : 0;
+
+            el.statPipVal.textContent = fmtUSD(pipValTrade);
+            el.statSlPips.textContent = `${slPips.toFixed(1)} pips`;
+            el.statTpPips.textContent = `${tpPips.toFixed(1)} pips`;
+            el.statRr.textContent = rr > 0 ? `1 : ${rr.toFixed(2)}` : '—';
+
+            el.ladderRrBadge.textContent = rr > 0 ? `1 : ${rr.toFixed(2)} R:R` : 'No TP Set';
+            el.ladderSlPrice.textContent = slPrice > 0 ? slPrice.toFixed(p.dec) : '—';
+            el.ladderEntryPrice.textContent = entry.toFixed(p.dec);
+            el.ladderTpPrice.textContent = tpPrice > 0 ? tpPrice.toFixed(p.dec) : '—';
+            el.ladderRiskMeta.textContent = `${fmtUSD(-actualRisk)} (${slPips.toFixed(1)} pips)`;
+            el.ladderProfitMeta.textContent = `${fmtUSD(actualProfit, true)} (${tpPips.toFixed(1)} pips)`;
+
+            const totalPips = slPips + tpPips;
+            if (totalPips > 0) {
+                const riskPctBar = Math.max(8, Math.min(92, (slPips / totalPips) * 100));
+                el.ladderRiskBar.style.width = `${riskPctBar}%`;
+                el.ladderProfitBar.style.width = `${100 - riskPctBar}%`;
+            } else {
+                el.ladderRiskBar.style.width = '50%';
+                el.ladderProfitBar.style.width = '50%';
+            }
+
+            latestSnapshot = {
+                pair: p.symbol,
+                dec: p.dec,
+                mode: state.mode,
+                direction: state.direction,
+                entry,
+                slPrice,
+                tpPrice,
+                lotSize,
+                actualRisk,
+                actualProfit,
+                rr,
+                time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+            };
+        }
+
+        /**
+         * Quick Trade Plan Log (localStorage)
+         */
+        const LOG_KEY = 'fx_price_lot_log_v2';
+
+        function getLogs() {
+            try { return JSON.parse(localStorage.getItem(LOG_KEY)) || []; } catch { return []; }
+        }
+
+        function saveLogs(logs) {
+            try { localStorage.setItem(LOG_KEY, JSON.stringify(logs)); } catch {}
+        }
+
+        function renderLogs() {
+            const logs = getLogs();
+            el.logCountBadge.textContent = logs.length;
+
+            if (logs.length === 0) {
+                el.tradeLogTbody.innerHTML = `
+                    <tr>
+                        <td colspan="9" class="py-8 text-center text-xs text-slate-500">
+                            No saved trade plans yet. Click <strong class="text-slate-300">Save Setup to Trade Plan Log</strong> above to record a setup.
+                        </td>
+                    </tr>
+                `;
+                return;
+            }
+
+            el.tradeLogTbody.innerHTML = logs.map((item, idx) => `
+                <tr class="hover:bg-elevated/40 transition-colors font-mono tabular-nums">
+                    <td class="py-3 px-4 font-sans">
+                        <span class="font-bold text-white">${item.pair}</span>
+                        <span class="block text-[10px] text-slate-500">${item.time}</span>
+                    </td>
+                    <td class="py-3 px-4 font-sans">
+                        <span class="px-2 py-0.5 rounded-md text-[10px] font-bold uppercase ${item.direction === 'buy' ? 'bg-emerald-500/15 text-emerald-400 border border-emerald-500/30' : 'bg-rose-500/15 text-rose-400 border border-rose-500/30'}">${item.direction}</span>
+                    </td>
+                    <td class="py-3 px-4 text-blue-300 font-semibold">${item.lotSize.toFixed(2)}</td>
+                    <td class="py-3 px-4 text-slate-300">${Number(item.entry).toFixed(item.dec)}</td>
+                    <td class="py-3 px-4 text-rose-400">${Number(item.slPrice).toFixed(item.dec)}</td>
+                    <td class="py-3 px-4 text-emerald-400">${item.tpPrice > 0 ? Number(item.tpPrice).toFixed(item.dec) : '—'}</td>
+                    <td class="py-3 px-4">
+                        <span class="text-rose-400">${fmtUSD(-item.actualRisk)}</span>
+                        <span class="text-slate-600 mx-1">/</span>
+                        <span class="text-emerald-400">${fmtUSD(item.actualProfit, true)}</span>
+                    </td>
+                    <td class="py-3 px-4 text-slate-300">${item.rr > 0 ? '1:' + item.rr.toFixed(2) : '—'}</td>
+                    <td class="py-3 px-4 text-right">
+                        <button type="button" onclick="deleteLog(${idx})" class="p-1.5 rounded-lg text-slate-500 hover:text-rose-400 hover:bg-rose-500/10 transition-colors cursor-pointer" title="Delete">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M14.74 9l-.346 9m-4.788 0L9.26 9m9.968-3.21c.342.052.682.107 1.022.166m-1.022-.165L18.16 19.673a2.25 2.25 0 01-2.244 2.077H8.084a2.25 2.25 0 01-2.244-2.077L4.772 5.79m14.456 0a48.108 48.108 0 00-3.478-.397m-12 .562c.34-.059.68-.114 1.022-.165m0 0a48.11 48.11 0 013.478-.397m7.5 0v-.916c0-1.18-.91-2.164-2.09-2.201a51.964 51.964 0 00-3.32 0c-1.18.037-2.09 1.022-2.09 2.201v.916m7.5 0a48.667 48.667 0 00-7.5 0" /></svg>
+                        </button>
+                    </td>
+                </tr>
+            `).join('');
+        }
+
+        window.deleteLog = function(idx) {
+            const logs = getLogs();
+            logs.splice(idx, 1);
+            saveLogs(logs);
+            renderLogs();
+            showToast('Removed from trade log.');
+        };
+
+        /**
+         * Event Listeners
+         */
+        function setMode(mode) {
+            state.mode = mode;
+            const isM1 = mode === 1;
+            el.tabMode1.className = isM1
+                ? 'py-3 px-4 rounded-xl text-sm font-semibold transition-all flex items-center justify-center gap-2 bg-blue-600 text-white shadow-md shadow-blue-600/25 cursor-pointer'
+                : 'py-3 px-4 rounded-xl text-sm font-semibold transition-all flex items-center justify-center gap-2 text-slate-400 hover:text-slate-200 hover:bg-elevated/60 cursor-pointer';
+            el.tabMode2.className = !isM1
+                ? 'py-3 px-4 rounded-xl text-sm font-semibold transition-all flex items-center justify-center gap-2 bg-blue-600 text-white shadow-md shadow-blue-600/25 cursor-pointer'
+                : 'py-3 px-4 rounded-xl text-sm font-semibold transition-all flex items-center justify-center gap-2 text-slate-400 hover:text-slate-200 hover:bg-elevated/60 cursor-pointer';
+
+            el.panelMode1.classList.toggle('hidden', !isM1);
+            el.outHeroMode1.classList.toggle('hidden', !isM1);
+            el.panelMode2.classList.toggle('hidden', isM1);
+            el.outHeroMode2.classList.toggle('hidden', isM1);
+            calculate();
+        }
+
+        el.tabMode1.addEventListener('click', () => setMode(1));
+        el.tabMode2.addEventListener('click', () => setMode(2));
+
+        // Searchable Dropdown Toggle
+        el.pairTriggerBtn.addEventListener('click', () => {
+            const isHidden = el.pairDropdownPanel.classList.contains('hidden');
+            el.pairDropdownPanel.classList.toggle('hidden');
+            if (isHidden) {
+                el.pairSearchInput.value = '';
+                renderPairList('');
+                setTimeout(() => el.pairSearchInput.focus(), 30);
+            }
+        });
+
+        el.pairSearchInput.addEventListener('input', (e) => renderPairList(e.target.value));
+
+        document.addEventListener('click', (e) => {
+            if (!document.getElementById('pair-dropdown-wrapper').contains(e.target)) {
+                el.pairDropdownPanel.classList.add('hidden');
+            }
+        });
+
+        el.crossRateInput.addEventListener('input', (e) => {
+            state.crossRate = e.target.value;
+            calculate();
+        });
+
+        // Direction Toggle
+        function setDirection(dir) {
+            state.direction = dir;
+            const isBuy = dir === 'buy';
+            el.dirBuy.className = isBuy
+                ? 'py-2.5 px-4 rounded-xl text-sm font-semibold flex items-center justify-center gap-2 transition-all bg-emerald-500/20 text-emerald-400 border border-emerald-500/50 shadow-sm cursor-pointer'
+                : 'py-2.5 px-4 rounded-xl text-sm font-semibold flex items-center justify-center gap-2 transition-all bg-elevated text-slate-400 border border-slate-700/80 hover:text-slate-200 cursor-pointer';
+            el.dirSell.className = !isBuy
+                ? 'py-2.5 px-4 rounded-xl text-sm font-semibold flex items-center justify-center gap-2 transition-all bg-rose-500/20 text-rose-400 border border-rose-500/50 shadow-sm cursor-pointer'
+                : 'py-2.5 px-4 rounded-xl text-sm font-semibold flex items-center justify-center gap-2 transition-all bg-elevated text-slate-400 border border-slate-700/80 hover:text-slate-200 cursor-pointer';
+
+            // Flip Mode 2 SL/TP around entry automatically when direction flips
+            const p = state.pairObj;
+            const entry = parseFloat(state.entryPrice) || p.price;
+            const slDist = Math.abs(entry - (parseFloat(state.m2SlPrice) || entry)) || (25 * p.pip);
+            const tpDist = Math.abs((parseFloat(state.m2TpPrice) || entry) - entry) || (50 * p.pip);
+            state.m2SlPrice = Number((isBuy ? entry - slDist : entry + slDist).toFixed(p.dec));
+            state.m2TpPrice = Number((isBuy ? entry + tpDist : entry - tpDist).toFixed(p.dec));
+            el.m2SlPrice.value = state.m2SlPrice.toFixed(p.dec);
+            el.m2TpPrice.value = state.m2TpPrice.toFixed(p.dec);
+            calculate();
+        }
+
+        el.dirBuy.addEventListener('click', () => setDirection('buy'));
+        el.dirSell.addEventListener('click', () => setDirection('sell'));
+
+        el.entryPrice.addEventListener('input', (e) => {
+            state.entryPrice = e.target.value;
+            calculate();
+        });
+
+        // Mode 1 Inputs & Pills
+        function highlightPills(nodes, activeVal, activeClass, defaultClass, dataKey) {
+            nodes.forEach(n => {
+                const match = parseFloat(n.dataset[dataKey]) === parseFloat(activeVal);
+                n.className = match ? activeClass : defaultClass;
+            });
+        }
+
+        const pillBase = 'px-2.5 py-1 rounded-lg text-xs font-mono transition-colors cursor-pointer border ';
+        el.m1LotSize.addEventListener('input', (e) => {
+            state.m1Lot = e.target.value;
+            highlightPills(el.lotPills, state.m1Lot, 'lot-pill ' + pillBase + 'bg-blue-500/20 text-blue-300 border-blue-500/50', 'lot-pill ' + pillBase + 'bg-elevated hover:bg-slate-700 text-slate-300 border-slate-700/80', 'lot');
+            calculate();
+        });
+        el.lotPills.forEach(btn => btn.addEventListener('click', () => {
+            state.m1Lot = btn.dataset.lot;
+            el.m1LotSize.value = state.m1Lot;
+            highlightPills(el.lotPills, state.m1Lot, 'lot-pill ' + pillBase + 'bg-blue-500/20 text-blue-300 border-blue-500/50', 'lot-pill ' + pillBase + 'bg-elevated hover:bg-slate-700 text-slate-300 border-slate-700/80', 'lot');
+            calculate();
+        }));
+
+        el.m1MaxLoss.addEventListener('input', (e) => {
+            state.m1MaxLoss = e.target.value;
+            highlightPills(el.lossPills, state.m1MaxLoss, 'loss-pill ' + pillBase + 'bg-rose-500/20 text-rose-300 border-rose-500/50', 'loss-pill ' + pillBase + 'bg-elevated hover:bg-rose-500/20 text-slate-300 border-slate-700/80', 'loss');
+            calculate();
+        });
+        el.lossPills.forEach(btn => btn.addEventListener('click', () => {
+            state.m1MaxLoss = btn.dataset.loss;
+            el.m1MaxLoss.value = state.m1MaxLoss;
+            highlightPills(el.lossPills, state.m1MaxLoss, 'loss-pill ' + pillBase + 'bg-rose-500/20 text-rose-300 border-rose-500/50', 'loss-pill ' + pillBase + 'bg-elevated hover:bg-rose-500/20 text-slate-300 border-slate-700/80', 'loss');
+            calculate();
+        }));
+
+        el.m1TargetProfit.addEventListener('input', (e) => {
+            state.m1TargetProfit = e.target.value;
+            highlightPills(el.profitPills, state.m1TargetProfit, 'profit-pill ' + pillBase + 'bg-emerald-500/20 text-emerald-300 border-emerald-500/50', 'profit-pill ' + pillBase + 'bg-elevated hover:bg-emerald-500/20 text-slate-300 border-slate-700/80', 'profit');
+            calculate();
+        });
+        el.profitPills.forEach(btn => btn.addEventListener('click', () => {
+            state.m1TargetProfit = btn.dataset.profit;
+            el.m1TargetProfit.value = state.m1TargetProfit;
+            highlightPills(el.profitPills, state.m1TargetProfit, 'profit-pill ' + pillBase + 'bg-emerald-500/20 text-emerald-300 border-emerald-500/50', 'profit-pill ' + pillBase + 'bg-elevated hover:bg-emerald-500/20 text-slate-300 border-slate-700/80', 'profit');
+            calculate();
+        }));
+
+        // Mode 2 Inputs & Pills
+        el.m2MaxLoss.addEventListener('input', (e) => {
+            state.m2MaxLoss = e.target.value;
+            highlightPills(el.m2LossPills, state.m2MaxLoss, 'm2-loss-pill ' + pillBase + 'bg-rose-500/20 text-rose-300 border-rose-500/50', 'm2-loss-pill ' + pillBase + 'bg-elevated hover:bg-rose-500/20 text-slate-300 border-slate-700/80', 'm2loss');
+            calculate();
+        });
+        el.m2LossPills.forEach(btn => btn.addEventListener('click', () => {
+            state.m2MaxLoss = btn.dataset.m2loss;
+            el.m2MaxLoss.value = state.m2MaxLoss;
+            highlightPills(el.m2LossPills, state.m2MaxLoss, 'm2-loss-pill ' + pillBase + 'bg-rose-500/20 text-rose-300 border-rose-500/50', 'm2-loss-pill ' + pillBase + 'bg-elevated hover:bg-rose-500/20 text-slate-300 border-slate-700/80', 'm2loss');
+            calculate();
+        }));
+
+        el.m2SlPrice.addEventListener('input', (e) => {
+            state.m2SlPrice = e.target.value;
+            calculate();
+        });
+
+        el.m2TpPrice.addEventListener('input', (e) => {
+            state.m2TpPrice = e.target.value;
+            calculate();
+        });
+
+        el.m2RrPills.forEach(btn => btn.addEventListener('click', () => {
+            const mult = parseFloat(btn.dataset.rr);
+            const p = state.pairObj;
+            const entry = parseFloat(state.entryPrice) || p.price;
+            const sl = parseFloat(state.m2SlPrice) || entry;
+            const dist = Math.abs(entry - sl);
+            if (dist <= 0) return;
+            const newTp = state.direction === 'buy' ? entry + (dist * mult) : entry - (dist * mult);
+            state.m2TpPrice = Number(Math.max(0, newTp).toFixed(p.dec));
+            el.m2TpPrice.value = state.m2TpPrice.toFixed(p.dec);
+            calculate();
+        }));
+
+        // Copy Buttons
+        el.btnCopySl.addEventListener('click', () => copyText(el.outM1SlPrice.textContent, 'SL Price'));
+        el.btnCopyTp.addEventListener('click', () => copyText(el.outM1TpPrice.textContent, 'TP Price'));
+        el.btnCopyLot.addEventListener('click', () => copyText(el.outM2Lot.textContent, 'Lot Size'));
+
+        // Log Controls
+        el.btnSaveLog.addEventListener('click', () => {
+            if (!latestSnapshot || latestSnapshot.lotSize <= 0) {
+                showToast('Enter a valid trade setup first.', 'error');
+                return;
+            }
+            const logs = getLogs();
+            logs.unshift(latestSnapshot);
+            saveLogs(logs);
+            renderLogs();
+            showToast(`Saved ${latestSnapshot.pair} setup to Trade Plan Log!`);
+        });
+
+        el.btnToggleLog.addEventListener('click', () => {
+            el.logTableWrapper.classList.toggle('hidden');
+            el.logChevron.classList.toggle('-rotate-90');
+        });
+
+        el.btnClearLog.addEventListener('click', () => {
+            if (getLogs().length === 0) return;
+            saveLogs([]);
+            renderLogs();
+            showToast('Trade Plan Log cleared.');
+        });
+
+        el.btnReset.addEventListener('click', () => {
+            state.mode = 1;
+            state.direction = 'buy';
+            state.m1Lot = 0.05;
+            state.m1MaxLoss = 10;
+            state.m1TargetProfit = 30;
+            state.m2MaxLoss = 20;
+            el.m1LotSize.value = 0.05;
+            el.m1MaxLoss.value = 10;
+            el.m1TargetProfit.value = 30;
+            el.m2MaxLoss.value = 20;
+            setMode(1);
+            setDirection('buy');
+            selectPair(PAIRS_LIST[0]);
+            showToast('Calculator reset.');
+        });
+
+        // Init
+        window.addEventListener('DOMContentLoaded', () => {
+            renderPairList('');
+            selectPair(PAIRS_LIST[0]);
+            renderLogs();
+        });
+    </script>
+</body>
+</html>
