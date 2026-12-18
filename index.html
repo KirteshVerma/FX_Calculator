@@ -83,7 +83,7 @@
                     <h1 class="text-base sm:text-lg font-bold tracking-tight text-white flex items-center gap-2">
                         FX Price &amp; Lot <span class="text-blue-400">Calculator</span>
                     </h1>
-                    <p class="text-[11px] text-slate-400 hidden sm:block">USD-First SL, TP &amp; Lot Size Engine &bull; 65+ Forex Pairs &amp; Metals</p>
+                    <p class="text-[11px] text-slate-400 hidden sm:block">USD-First SL, TP &amp; Lot Size Engine &bull; 75+ Forex Pairs, Indices &amp; Metals</p>
                 </div>
             </div>
 
@@ -131,7 +131,7 @@
 
                     <!-- Searchable Forex Pair Dropdown -->
                     <div class="relative" id="pair-dropdown-wrapper">
-                        <label class="block text-xs font-medium text-slate-400 mb-1.5">Forex Pair / Metal</label>
+                        <label class="block text-xs font-medium text-slate-400 mb-1.5">Forex Pair / Index / Metal</label>
                         <button type="button" id="pair-trigger-btn" class="w-full bg-elevated border border-slate-700/80 hover:border-blue-500/60 rounded-xl px-3.5 py-2.5 text-left flex items-center justify-between transition-all focus:outline-none focus:ring-2 focus:ring-blue-500/40 cursor-pointer">
                             <div class="flex items-center gap-2.5">
                                 <span id="selected-pair-name" class="text-base font-bold text-white font-mono">EUR/USD</span>
@@ -145,12 +145,28 @@
                             <div class="p-2.5 border-b border-bordercol bg-canvas/60">
                                 <div class="relative">
                                     <svg class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-5.197-5.197m0 0A7.5 7.5 0 105.196 5.196a7.5 7.5 0 0010.607 10.607z" /></svg>
-                                    <input type="text" id="pair-search-input" placeholder="Type EUR, JPY, XAU, MXN..." autocomplete="off" class="w-full bg-elevated border border-slate-700 rounded-lg pl-9 pr-3 py-2 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-blue-500">
+                                    <input type="text" id="pair-search-input" placeholder="Type EUR, US30, S&amp;P, XAU..." autocomplete="off" class="w-full bg-elevated border border-slate-700 rounded-lg pl-9 pr-3 py-2 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-blue-500">
                                 </div>
                             </div>
                             <ul id="pair-list-container" class="max-h-64 overflow-y-auto divide-y divide-bordercol/50">
                                 <!-- Populated via JS -->
                             </ul>
+                        </div>
+                    </div>
+
+                    <!-- Index Broker Contract Size Box (Only shown when an Index is selected) -->
+                    <div id="index-contract-wrapper" class="hidden bg-elevated/60 border border-cyan-500/30 rounded-xl p-3 space-y-2">
+                        <div class="flex items-center justify-between gap-2">
+                            <div>
+                                <label for="index-contract-input" class="block text-[11px] font-medium text-cyan-300">Broker Contract Size (per 1.00 lot)</label>
+                                <p class="text-[10px] text-slate-500">1 = $1/pt, 10 = $10/pt, 100 = $100/pt. Match your broker.</p>
+                            </div>
+                            <input type="number" id="index-contract-input" value="1" min="0.1" step="any" class="w-20 bg-canvas border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs font-mono tabular-nums text-cyan-300 text-right focus:outline-none focus:border-cyan-500">
+                        </div>
+                        <div class="flex items-center gap-1.5">
+                            <button type="button" data-contract="1" class="contract-pill px-2.5 py-1 rounded-lg text-xs font-mono bg-cyan-500/20 text-cyan-300 border border-cyan-500/50 transition-colors cursor-pointer">1</button>
+                            <button type="button" data-contract="10" class="contract-pill px-2.5 py-1 rounded-lg text-xs font-mono bg-canvas hover:bg-slate-700 text-slate-300 border border-slate-700/80 transition-colors cursor-pointer">10</button>
+                            <button type="button" data-contract="100" class="contract-pill px-2.5 py-1 rounded-lg text-xs font-mono bg-canvas hover:bg-slate-700 text-slate-300 border border-slate-700/80 transition-colors cursor-pointer">100</button>
                         </div>
                     </div>
 
@@ -410,7 +426,7 @@
                 <!-- Key Metrics Grid -->
                 <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
                     <div class="bg-surface border border-bordercol rounded-xl p-3.5">
-                        <p class="text-[11px] text-slate-400">Pip Value (1 pip)</p>
+                        <p id="stat-pip-val-label" class="text-[11px] text-slate-400">Pip Value (1 pip)</p>
                         <p id="stat-pip-val" class="text-base sm:text-lg font-bold font-mono tabular-nums text-blue-300 mt-0.5">$0.50</p>
                     </div>
                     <div class="bg-surface border border-bordercol rounded-xl p-3.5">
@@ -523,6 +539,16 @@
             { symbol: 'XAU/USD', cat: 'Metal', base: 'XAU', quote: 'USD', pip: 0.01,   dec: 2, contract: 100,    price: 2650.00 },
             { symbol: 'XAG/USD', cat: 'Metal', base: 'XAG', quote: 'USD', pip: 0.01,   dec: 2, contract: 5000,   price: 31.20 },
 
+            // INDICES (8)
+            { symbol: 'US30',   cat: 'Index', base: 'US30',   quote: 'USD', pip: 1, dec: 2, contract: 1, price: 44000.00, shortName: 'Dow Jones',    aliases: 'Dow Jones DJ30 Wall Street' },
+            { symbol: 'US500',  cat: 'Index', base: 'US500',  quote: 'USD', pip: 1, dec: 2, contract: 1, price: 6050.00,  shortName: 'S&P 500',      aliases: 'SPX500 S&P 500 SP500' },
+            { symbol: 'US100',  cat: 'Index', base: 'US100',  quote: 'USD', pip: 1, dec: 2, contract: 1, price: 21500.00, shortName: 'Nasdaq 100',   aliases: 'NAS100 Nasdaq NDX Tech' },
+            { symbol: 'US2000', cat: 'Index', base: 'US2000', quote: 'USD', pip: 1, dec: 2, contract: 1, price: 2350.00,  shortName: 'Russell 2000', aliases: 'Russell 2000 RUT' },
+            { symbol: 'GER40',  cat: 'Index', base: 'GER40',  quote: 'EUR', pip: 1, dec: 2, contract: 1, price: 20200.00, shortName: 'DAX 40',       aliases: 'DAX40 DE40 Germany' },
+            { symbol: 'UK100',  cat: 'Index', base: 'UK100',  quote: 'GBP', pip: 1, dec: 2, contract: 1, price: 8250.00,  shortName: 'FTSE 100',     aliases: 'FTSE100 UK London' },
+            { symbol: 'JP225',  cat: 'Index', base: 'JP225',  quote: 'JPY', pip: 1, dec: 2, contract: 1, price: 39500.00, shortName: 'Nikkei 225',   aliases: 'Nikkei 225 JPN225 Japan' },
+            { symbol: 'FRA40',  cat: 'Index', base: 'FRA40',  quote: 'EUR', pip: 1, dec: 2, contract: 1, price: 7400.00,  shortName: 'CAC 40',       aliases: 'CAC40 France' },
+
             // MINORS / CROSSES (21)
             { symbol: 'EUR/GBP', cat: 'Minor', base: 'EUR', quote: 'GBP', pip: 0.0001, dec: 5, contract: 100000, price: 0.85300 },
             { symbol: 'EUR/JPY', cat: 'Minor', base: 'EUR', quote: 'JPY', pip: 0.01,   dec: 3, contract: 100000, price: 165.400 },
@@ -591,6 +617,7 @@
             direction: 'buy', // 'buy' | 'sell'
             entryPrice: 1.08500,
             crossRate: 1.0,
+            indexContract: 1,
             // Mode 1
             m1Lot: 0.05,
             m1MaxLoss: 10,
@@ -619,6 +646,9 @@
             selectedPairName: document.getElementById('selected-pair-name'),
             selectedPairCat: document.getElementById('selected-pair-cat'),
             pairMetaBadge: document.getElementById('pair-meta-badge'),
+            indexContractWrapper: document.getElementById('index-contract-wrapper'),
+            indexContractInput: document.getElementById('index-contract-input'),
+            contractPills: document.querySelectorAll('.contract-pill'),
             crossRateWrapper: document.getElementById('cross-rate-wrapper'),
             crossRateLabel: document.getElementById('cross-rate-label'),
             crossRateInput: document.getElementById('cross-rate-input'),
@@ -668,6 +698,7 @@
             ladderProfitBar: document.getElementById('ladder-profit-bar'),
             ladderRiskMeta: document.getElementById('ladder-risk-meta'),
             ladderProfitMeta: document.getElementById('ladder-profit-meta'),
+            statPipValLabel: document.getElementById('stat-pip-val-label'),
             statPipVal: document.getElementById('stat-pip-val'),
             statSlPips: document.getElementById('stat-sl-pips'),
             statTpPips: document.getElementById('stat-tp-pips'),
@@ -727,22 +758,30 @@
         function catBadgeClass(cat) {
             if (cat === 'Major') return 'bg-blue-500/15 text-blue-400 border-blue-500/30';
             if (cat === 'Metal') return 'bg-amber-500/15 text-amber-400 border-amber-500/30';
+            if (cat === 'Index') return 'bg-cyan-500/15 text-cyan-400 border-cyan-500/30';
             if (cat === 'Minor') return 'bg-emerald-500/15 text-emerald-400 border-emerald-500/30';
             return 'bg-purple-500/15 text-purple-400 border-purple-500/30';
         }
 
+        function getActiveContract(pairObj) {
+            if (pairObj.cat === 'Index') {
+                return Math.max(0.01, parseFloat(state.indexContract) || pairObj.contract);
+            }
+            return pairObj.contract;
+        }
+
         /**
-         * Pip Value in USD per 1.0 Standard Lot
+         * Pip / Point Value in USD per 1.0 Standard Lot
          */
         function getPipValuePerStdLotUSD(pairObj, entryPrice, crossRate) {
-            const pipInQuote = pairObj.pip * pairObj.contract;
+            const pipInQuote = pairObj.pip * getActiveContract(pairObj);
             if (pairObj.quote === 'USD') {
                 return pipInQuote;
             }
             if (pairObj.base === 'USD') {
                 return entryPrice > 0 ? (pipInQuote / entryPrice) : 0;
             }
-            // Cross pair: Quote -> USD using crossRate (units of Quote per 1 USD)
+            // Cross pair or non-USD index: Quote -> USD using crossRate (units of Quote per 1 USD)
             return crossRate > 0 ? (pipInQuote / crossRate) : 0;
         }
 
@@ -754,18 +793,23 @@
             const filtered = PAIRS_LIST.filter(p =>
                 p.symbol.toLowerCase().includes(q) ||
                 p.symbol.replace('/', '').toLowerCase().includes(q) ||
-                p.cat.toLowerCase().includes(q)
+                p.cat.toLowerCase().includes(q) ||
+                (p.shortName && p.shortName.toLowerCase().includes(q)) ||
+                (p.aliases && p.aliases.toLowerCase().includes(q))
             );
 
             if (filtered.length === 0) {
-                el.pairListContainer.innerHTML = `<li class="px-4 py-4 text-center text-xs text-slate-500">No matching pairs found</li>`;
+                el.pairListContainer.innerHTML = `<li class="px-4 py-4 text-center text-xs text-slate-500">No matching pairs or indices found</li>`;
                 return;
             }
 
             el.pairListContainer.innerHTML = filtered.map(p => `
                 <li>
                     <button type="button" data-symbol="${p.symbol}" class="pair-option-btn w-full px-3.5 py-2.5 flex items-center justify-between hover:bg-elevated transition-colors text-left cursor-pointer ${p.symbol === state.pairObj.symbol ? 'bg-blue-500/10' : ''}">
-                        <span class="font-mono font-semibold text-sm text-white">${p.symbol}</span>
+                        <div class="flex items-center gap-2">
+                            <span class="font-mono font-semibold text-sm text-white">${p.symbol}</span>
+                            ${p.shortName ? `<span class="text-xs text-slate-400 font-sans">${p.shortName}</span>` : ''}
+                        </div>
                         <span class="text-[10px] font-semibold uppercase px-2 py-0.5 rounded-md border ${catBadgeClass(p.cat)}">${p.cat}</span>
                     </button>
                 </li>
@@ -783,11 +827,20 @@
         function selectPair(pairObj) {
             state.pairObj = pairObj;
             state.entryPrice = pairObj.price;
+            const isIndex = pairObj.cat === 'Index';
             el.selectedPairName.textContent = pairObj.symbol;
             el.selectedPairCat.textContent = pairObj.cat;
             el.selectedPairCat.className = `text-[10px] font-semibold uppercase px-2 py-0.5 rounded-md border ${catBadgeClass(pairObj.cat)}`;
-            el.pairMetaBadge.textContent = `Pip: ${pairObj.pip}`;
+            el.pairMetaBadge.textContent = isIndex ? `Point: ${pairObj.pip}` : `Pip: ${pairObj.pip}`;
             el.entryPrice.value = pairObj.price.toFixed(pairObj.dec);
+
+            // Show Index Contract Size box only when an Index is selected
+            el.indexContractWrapper.classList.toggle('hidden', !isIndex);
+            if (isIndex) {
+                state.indexContract = pairObj.contract;
+                el.indexContractInput.value = state.indexContract;
+                highlightPills(el.contractPills, state.indexContract, 'contract-pill ' + pillBase + 'bg-cyan-500/20 text-cyan-300 border-cyan-500/50', 'contract-pill ' + pillBase + 'bg-canvas hover:bg-slate-700 text-slate-300 border-slate-700/80', 'contract');
+            }
 
             // Show subtle Cross-Rate box only if neither base nor quote is USD
             const isCross = pairObj.base !== 'USD' && pairObj.quote !== 'USD';
@@ -819,6 +872,9 @@
          */
         function calculate() {
             const p = state.pairObj;
+            const isIndex = p.cat === 'Index';
+            const unitLabel = isIndex ? 'pts' : 'pips';
+            const activeContract = getActiveContract(p);
             const entry = Math.max(0.00001, parseFloat(state.entryPrice) || p.price);
             const pipValStd = getPipValuePerStdLotUSD(p, entry, parseFloat(state.crossRate) || 1);
             const dirSign = state.direction === 'buy' ? 1 : -1;
@@ -831,7 +887,9 @@
                 const targetLoss = Math.max(0, parseFloat(state.m1MaxLoss) || 0);
                 const targetProfit = Math.max(0, parseFloat(state.m1TargetProfit) || 0);
 
-                el.m1UnitsHint.textContent = `${Math.round(lotSize * p.contract).toLocaleString('en-US')} units`;
+                el.m1UnitsHint.textContent = isIndex
+                    ? `${Number((lotSize * activeContract).toFixed(2)).toLocaleString('en-US')} contracts`
+                    : `${Math.round(lotSize * activeContract).toLocaleString('en-US')} units`;
 
                 pipValTrade = pipValStd * lotSize;
 
@@ -856,8 +914,8 @@
                 // Update Mode 1 Hero UI
                 el.outM1SlPrice.textContent = slPrice.toFixed(p.dec);
                 el.outM1TpPrice.textContent = tpPrice.toFixed(p.dec);
-                el.outM1SlPips.textContent = `${slPips.toFixed(1)} pips`;
-                el.outM1TpPips.textContent = `${tpPips.toFixed(1)} pips`;
+                el.outM1SlPips.textContent = `${slPips.toFixed(1)} ${unitLabel}`;
+                el.outM1TpPips.textContent = `${tpPips.toFixed(1)} ${unitLabel}`;
                 el.outM1ActualLoss.textContent = fmtUSD(-actualRisk);
                 el.outM1ActualProfit.textContent = fmtUSD(actualProfit, true);
 
@@ -928,18 +986,18 @@
             // Shared Stats & Visual Ladder
             const rr = (slPips > 0 && tpPips > 0) ? (tpPips / slPips) : 0;
 
+            el.statPipValLabel.textContent = isIndex ? 'Point Value (1 pt)' : 'Pip Value (1 pip)';
             el.statPipVal.textContent = fmtUSD(pipValTrade);
-            el.statSlPips.textContent = `${slPips.toFixed(1)} pips`;
-            el.statTpPips.textContent = `${tpPips.toFixed(1)} pips`;
+            el.statSlPips.textContent = `${slPips.toFixed(1)} ${unitLabel}`;
+            el.statTpPips.textContent = `${tpPips.toFixed(1)} ${unitLabel}`;
             el.statRr.textContent = rr > 0 ? `1 : ${rr.toFixed(2)}` : '—';
 
             el.ladderRrBadge.textContent = rr > 0 ? `1 : ${rr.toFixed(2)} R:R` : 'No TP Set';
             el.ladderSlPrice.textContent = slPrice > 0 ? slPrice.toFixed(p.dec) : '—';
             el.ladderEntryPrice.textContent = entry.toFixed(p.dec);
             el.ladderTpPrice.textContent = tpPrice > 0 ? tpPrice.toFixed(p.dec) : '—';
-            el.ladderRiskMeta.textContent = `${fmtUSD(-actualRisk)} (${slPips.toFixed(1)} pips)`;
-            el.ladderProfitMeta.textContent = `${fmtUSD(actualProfit, true)} (${tpPips.toFixed(1)} pips)`;
-
+            el.ladderRiskMeta.textContent = `${fmtUSD(-actualRisk)} (${slPips.toFixed(1)} ${unitLabel})`;
+            el.ladderProfitMeta.textContent = `${fmtUSD(actualProfit, true)} (${tpPips.toFixed(1)} ${unitLabel})`;
             const totalPips = slPips + tpPips;
             if (totalPips > 0) {
                 const riskPctBar = Math.max(8, Math.min(92, (slPips / totalPips) * 100));
@@ -1076,6 +1134,19 @@
             state.crossRate = e.target.value;
             calculate();
         });
+
+        // Index Contract Size Input & Pills
+        el.indexContractInput.addEventListener('input', (e) => {
+            state.indexContract = e.target.value;
+            highlightPills(el.contractPills, state.indexContract, 'contract-pill ' + pillBase + 'bg-cyan-500/20 text-cyan-300 border-cyan-500/50', 'contract-pill ' + pillBase + 'bg-canvas hover:bg-slate-700 text-slate-300 border-slate-700/80', 'contract');
+            calculate();
+        });
+        el.contractPills.forEach(btn => btn.addEventListener('click', () => {
+            state.indexContract = btn.dataset.contract;
+            el.indexContractInput.value = state.indexContract;
+            highlightPills(el.contractPills, state.indexContract, 'contract-pill ' + pillBase + 'bg-cyan-500/20 text-cyan-300 border-cyan-500/50', 'contract-pill ' + pillBase + 'bg-canvas hover:bg-slate-700 text-slate-300 border-slate-700/80', 'contract');
+            calculate();
+        }));
 
         // Direction Toggle
         function setDirection(dir) {
